@@ -29,6 +29,7 @@ def init_db():
             bought_date TEXT,
             list_date TEXT,
             sale_date TEXT,
+            notes TEXT,
             updated_at INTEGER
         )
     ''')
@@ -53,18 +54,32 @@ def init_db():
             created_at INTEGER
         )
     ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS price_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            target_price REAL NOT NULL,
+            alert_type TEXT NOT NULL DEFAULT 'sell',
+            created_at INTEGER,
+            FOREIGN KEY (item_id) REFERENCES items(id)
+        )
+    ''')
     try:
         conn.execute('ALTER TABLE cash_ledger ADD COLUMN expense_id INTEGER')
     except Exception:
-        pass  # column already exists on databases created after this point
+        pass
     try:
         conn.execute('ALTER TABLE expenses ADD COLUMN source TEXT')
     except Exception:
-        pass  # column already exists on databases created after this point
+        pass
     try:
         conn.execute("ALTER TABLE items ADD COLUMN category TEXT DEFAULT 'Other'")
     except sqlite3.OperationalError:
-        pass  # Column already exists
+        pass
+    try:
+        conn.execute("ALTER TABLE items ADD COLUMN notes TEXT")
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
     conn.close()
     
@@ -1301,6 +1316,156 @@ def delete_item(item_id):
     conn.commit()
     conn.close()
     return jsonify({'ok': True})
+
+@app.route('/api/export', methods=['GET'])
+def export_items():
+    conn = get_db()
+    rows = conn.execute('SELECT * FROM items ORDER BY id DESC').fetchall()
+    conn.close()
+    
+    import openpyxl
+    from datetime import datetime
+    
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Inventory'
+    
+    headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
+               'Listed Date', 'Sale Date', 'Updated At']
+    ws.append(headers)
+    
+    for row in rows:
+        item = dict(row)
+        ws.append([item.get('id'), item.get('name', ''), item.get('category', ''),
+                  item.get('cost'), item.get('list_price'), item.get('bought_date'),
+                  item.get('list_date'), item.get('sale_date'), item.get('updated_at', '')])
+    
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    return send_file(output, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    as_attachment=True, download_name=f'steelbyte_inventory_{datetime.now().strftime("%Y%m%d")}.xlsx')
+
+@app.route('/api/backup', methods=['GET'])
+def backup_database():
+    from datetime import datetime
+    
+    backup_name = f'ledger_backup_{datetime.now().strftime("%Y%m%d_%H%M%S")}.db'
+    backup_path = os.path.join(os.path.dirname(DB_PATH), backup_name)
+    
+    conn = get_db()
+    conn.execute('VACUUM INTO ?', (backup_path,))
+    conn.close()
+    
+    return send_file(backup_path, as_attachment=True, download_name=backup_name)
+
+@app.route('/api/duplicate_check', methods=['POST'])
+def check_duplicates():
+    data = request.get_json() or {}
+    name = data.get('name', '').strip().lower()
+    
+    if not name:
+        return jsonify({'is_duplicate': False, 'items': []})
+    
+    conn = get_db()
+    items = conn.execute('SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=?', (name,)).fetchall()
+    conn.close()
+    
+    return jsonify({'is_duplicate': len(items) > 0, 'items': [dict(row) for row in items]})
+
+@app.route('/api/bulk_delete', methods=['POST'])
+def bulk_delete_items():
+    data = request.get_json() or {}
+    item_ids = data.get('item_ids', [])
+    
+    if not item_ids:
+        return jsonify({'error': 'No items selected'}), 400
+    
+    conn = get_db()
+    deleted = 0
+    for item_id in item_ids:
+        row = conn.execute('SELECT * FROM items WHERE id=?', (item_id,)).fetchone()
+        if row:
+            item = dict(row)
+            if item.get('bought_date') and not item.get('sale_date'):
+                now = int(time.time() * 1000)
+                conn.execute("INSERT INTO cash_ledger (entry_type, amount, item_id, note, created_at) VALUES (?,?,?,?,?)",
+                           ('purchase_reversal', item.get('cost') or 0.0, item_id,
+                            f'Refunded (bulk deleted unsold item): {item.get("name","")}', now))
+        conn.execute('DELETE FROM items WHERE id=?', (item_id,))
+        deleted += 1
+    
+    conn.commit()
+    conn.close()
+    
+    return jsonify({'deleted': deleted})
+
+    conn = get_db()
+    rows = conn.execute('SELECT DISTINCT category FROM items WHERE category != ?', ('Other',)).fetchall()
+    conn.close()
+    
+    categories = [row[0] for row in rows if row[0]]
+    categories.sort()
+    
+    return jsonify({'categories': categories})
+
+@app.route('/api/undo_delete', methods=['POST'])
+def undo_delete():
+    data = request.get_json() or {}
+    item_data = data.get('item_data', {})
+    
+    if not item_data:
+        return jsonify({'error': 'No item data provided'}), 400
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO items (name, category, cost, list_price, bought_date, list_date, sale_date, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        (
+            item_data.get('name', ''),
+            item_data.get('category', ''),
+            item_data.get('cost'),
+            item_data.get('list_price'),
+            item_data.get('bought_date'),
+            item_data.get('list_date'),
+            item_data.get('sale_date'),
+            int(time.time() * 1000)
+        )
+    )
+    conn.commit()
+    conn.close()
+    
+    return jsonify({'success': True})
+
+@app.route('/api/items/<int:item_id>/notes', methods=['POST'])
+def add_item_notes(item_id):
+    data = request.get_json() or {}
+    notes = data.get('notes', '').strip()
+    
+    conn = get_db()
+    conn.execute('UPDATE items SET notes=? WHERE id=?', (notes, item_id))
+    conn.commit()
+    conn.close()
+    
+    return jsonify({'success': True, 'notes': notes})
+
+@app.route('/api/items/<int:item_id>/price_alert', methods=['POST'])
+def set_price_alert(item_id):
+    data = request.get_json() or {}
+    target_price = data.get('target_price')
+    alert_type = data.get('alert_type', 'sell')
+    
+    conn = get_db()
+    conn.execute(
+        '''INSERT OR REPLACE INTO price_alerts (item_id, target_price, alert_type, created_at)
+           VALUES (?, ?, ?, ?)''',
+        (item_id, target_price, alert_type, int(time.time() * 1000))
+    )
+    conn.commit()
+    conn.close()
+    
+    return jsonify({'success': True})
 
 if __name__ == '__main__':
     init_db()
