@@ -34,8 +34,8 @@
 
 <!-- Undo Bar -->
 <div id="undoBar" class="undo-bar">
-  <span>Item deleted</span>
-  <button onclick="undoLastDelete()" style="background: var(--amber); border: none; color: #000; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">Undo</button>
+  <span id="undoMessage">Item deleted</span>
+  <button id="undoActionBtn" onclick="undoLastAction()" style="background: var(--amber); border: none; color: #000; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">Undo</button>
   <button onclick="closeUndoBar()" style="background: transparent; border: 1px solid #666; color: #aaa; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px;">Dismiss</button>
 </div>
 
@@ -713,6 +713,26 @@
   <!-- Expenses View -->
   <div id="expenses-view" style="display:none;">
 
+    <!-- Monthly Summary -->
+    <div class="summary-grid" style="margin-bottom: 20px;">
+      <div class="summary-card">
+        <h4>Current Month</h4>
+        <div class="value" id="summary-current-month">-</div>
+      </div>
+      <div class="summary-card">
+        <h4>Year to Date</h4>
+        <div class="value" id="summary-year-to-date">-</div>
+      </div>
+      <div class="summary-card">
+        <h4>Expense Count</h4>
+        <div class="value" id="summary-expense-count">0</div>
+      </div>
+      <div class="summary-card">
+        <h4>Average Expense</h4>
+        <div class="value" id="summary-avg-expense">-</div>
+      </div>
+    </div>
+
     <div class="kpi-row-6" style="grid-template-columns: repeat(3, 1fr);">
       <div class="kpi-card" style="border-top: 3px solid #3498db;">
         <span>Business Expenses</span>
@@ -728,28 +748,26 @@
       </div>
     </div>
     
-    <div class="expense-filters">
-      <label>Type
-        <select id="filter-type">
-          <option value="">All</option>
-          <option value="business">Business</option>
-          <option value="personal">Personal</option>
-        </select>
-      </label>
-      <label>From
-        <input type="date" id="filter-date-from">
-      </label>
-      <label>To
-        <input type="date" id="filter-date-to">
-      </label>
-      <label>Min Cost (£)
-        <input type="number" id="filter-cost-min" step="0.01" style="width:90px;">
-      </label>
-      <label>Max Cost (£)
-        <input type="number" id="filter-cost-max" step="0.01" style="width:90px;">
-      </label>
-      <button type="button" id="applyFiltersBtn">Apply</button>
-      <button type="button" id="clearFiltersBtn">Clear</button>
+    <div class="toolbar">
+      <div class="expense-filters" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <input type="text" id="expense-search" class="search" placeholder="Search expenses..." style="min-width: 200px;">
+        <label>Type
+          <select id="filter-type">
+            <option value="">All</option>
+            <option value="business">Business</option>
+            <option value="personal">Personal</option>
+          </select>
+        </label>
+        <label>From
+          <input type="date" id="filter-date-from">
+        </label>
+        <label>To
+          <input type="date" id="filter-date-to">
+        </label>
+        <button type="button" id="applyFiltersBtn">Apply</button>
+        <button type="button" id="clearFiltersBtn">Clear</button>
+        <button type="button" id="exportExpensesBtn">📤 Export CSV</button>
+      </div>
     </div>
 
     <form class="expense-form" id="expenseForm">
@@ -785,10 +803,22 @@
       <button type="submit" class="btn-save">+ Add Expense</button>
     </form>
 
+    <!-- Expense Charts -->
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseMonthlyTrendChart"></canvas>
+    </div>
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseSourceChart"></canvas>
+    </div>
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseTypeChart"></canvas>
+    </div>
+
     <div class="grid-wrap">
       <table id="expensesTable">
         <thead>
         <tr>
+          <th style="width: 40px;"><input type="checkbox" id="expense-select-all"></th>
           <th>Name</th>
           <th>Type</th>
           <th>Source</th>
@@ -908,18 +938,20 @@ async function loadExpenses(){
 // Why: The dataset is small and already fully loaded — filtering
 //      locally avoids a round trip per filter change.
 function applyExpenseFilters(){
+  const search = document.getElementById('expense-search')?.value?.toLowerCase() || '';
   const type = document.getElementById('filter-type')?.value || '';
   const from = document.getElementById('filter-date-from')?.value || '';
   const to = document.getElementById('filter-date-to')?.value || '';
-  const min = parseFloat(document.getElementById('filter-cost-min')?.value);
-  const max = parseFloat(document.getElementById('filter-cost-max')?.value);
 
   const filtered = allExpenses.filter(exp => {
     if (type && exp.expense_type !== type) return false;
     if (from && (!exp.purchase_date || exp.purchase_date < from)) return false;
     if (to && (!exp.purchase_date || exp.purchase_date > to)) return false;
-    if (!isNaN(min) && (exp.cost || 0) < min) return false;
-    if (!isNaN(max) && (exp.cost || 0) > max) return false;
+    if (search) {
+      const name = (exp.name || '').toLowerCase();
+      const source = (exp.source || '').toLowerCase();
+      if (!name.includes(search) && !source.includes(search)) return false;
+    }
     return true;
   });
 
@@ -1390,9 +1422,22 @@ function setupExpenseForm(){
     document.getElementById('filter-type').value = '';
     document.getElementById('filter-date-from').value = '';
     document.getElementById('filter-date-to').value = '';
-    document.getElementById('filter-cost-min').value = '';
-    document.getElementById('filter-cost-max').value = '';
+    document.getElementById('expense-search').value = '';
     applyExpenseFilters();
+  });
+  
+  // Search handler
+  document.getElementById('expense-search')?.addEventListener('input', applyExpenseFilters);
+  
+  // Export button
+  document.getElementById('exportExpensesBtn')?.addEventListener('click', exportExpensesToCSV);
+  
+  // Select all checkbox
+  document.getElementById('expense-select-all')?.addEventListener('change', function() {
+    const checked = this.checked;
+    document.querySelectorAll('#expensesBody input[type="checkbox"]').forEach(cb => {
+      if (cb.id !== 'expense-select-all') cb.checked = checked;
+    });
   });
 }
 
@@ -1483,6 +1528,9 @@ async function deleteExpense(id){
 let trendChart = null;
 let categoryChart = null;
 let cashFlowChart = null;
+let expenseMonthlyTrendChart = null;
+let expenseSourceChart = null;
+let expenseTypeChart = null;
 
 async function fetchFinancials() {
     try {
@@ -1521,7 +1569,129 @@ async function fetchFinancials() {
         if (data.kpis.total_business_expenses !== undefined) document.getElementById('kpi-business-expenses').textContent = `£${data.kpis.total_business_expenses.toLocaleString('en-GB', {minimumFractionDigits: 2})}`;
         if (data.kpis.total_personal_expenses !== undefined) document.getElementById('kpi-personal-expenses').textContent = `£${data.kpis.total_personal_expenses.toLocaleString('en-GB', {minimumFractionDigits: 2})}`;
         if (data.kpis.total_expenses !== undefined) document.getElementById('kpi-total-expenses').textContent = `£${data.kpis.total_expenses.toLocaleString('en-GB', {minimumFractionDigits: 2})}`;
-        // Monthly Trend Chart
+        
+        // Expense Summary
+        const expenseCount = allExpenses ? allExpenses.length : 0;
+        document.getElementById('summary-expense-count').textContent = expenseCount;
+        
+        const totalExp = data.kpis.total_expenses || 0;
+        const avgExpense = expenseCount > 0 ? totalExp / expenseCount : 0;
+        document.getElementById('summary-avg-expense').textContent = `£${avgExpense.toFixed(2)}`;
+        
+        // Current month expenses (filter from allExpenses)
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const currentMonthExp = allExpenses ? allExpenses.filter(e => e.purchase_date?.startsWith(currentMonth)).reduce((sum, e) => sum + (e.cost || 0), 0) : 0;
+        document.getElementById('summary-current-month').textContent = `£${currentMonthExp.toFixed(2)}`;
+        
+        // Year to date expenses
+        const currentYear = new Date().getFullYear();
+        const ytdExp = allExpenses ? allExpenses.filter(e => {
+          const year = e.purchase_date?.slice(0, 4);
+          return year && parseInt(year) === currentYear;
+        }).reduce((sum, e) => sum + (e.cost || 0), 0) : 0;
+        document.getElementById('summary-year-to-date').textContent = `£${ytdExp.toFixed(2)}`;
+        
+        // Monthly Trend Chart (Expenses)
+        const expenseMonthlyTrend = data.charts.expense_monthly_trend || {};
+        const expTrendMonths = Object.keys(expenseMonthlyTrend).sort();
+        const expValues = expTrendMonths.map(m => expenseMonthlyTrend[m]);
+        
+        const ctxExpTrend = document.getElementById('expenseMonthlyTrendChart');
+        if (ctxExpTrend) {
+          if (expenseMonthlyTrendChart) expenseMonthlyTrendChart.destroy();
+          expenseMonthlyTrendChart = new Chart(ctxExpTrend.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: expTrendMonths,
+              datasets: [{
+                label: 'Total Expenses (£)',
+                data: expValues,
+                borderColor: '#e74c3c',
+                backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                fill: true,
+                tension: 0.3
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                title: { display: true, text: 'Monthly Expense Trend', color: '#fff' },
+                legend: { labels: { color: '#ccc' } }
+              },
+              scales: {
+                x: { ticks: { color: '#ccc' }, grid: { color: '#333' } },
+                y: { ticks: { color: '#ccc' }, grid: { color: '#333' } }
+              }
+            }
+          });
+        }
+        
+        // Expense Source Breakdown
+        const expenseData = allExpenses || [];
+        const sourceMap = {};
+        expenseData.forEach(e => {
+          const src = e.source || 'Unknown';
+          sourceMap[src] = (sourceMap[src] || 0) + (e.cost || 0);
+        });
+        const sourceLabels = Object.keys(sourceMap);
+        const sourceData = sourceLabels.map(s => sourceMap[s]);
+        
+        const ctxSource = document.getElementById('expenseSourceChart');
+        if (ctxSource) {
+          if (expenseSourceChart) expenseSourceChart.destroy();
+          expenseSourceChart = new Chart(ctxSource.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: sourceLabels,
+              datasets: [{
+                data: sourceData,
+                backgroundColor: ['#36a2eb', '#ff6384', '#ffce56', '#4bc0c0', '#9966ff', '#ff9f40', '#2ecc71', '#8d6e63']
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                title: { display: true, text: 'Expenses by Source', color: '#fff' },
+                legend: { labels: { color: '#ccc' } }
+              }
+            }
+          });
+        }
+        
+        // Expense Type Breakdown
+        const typeMap = { business: 0, personal: 0 };
+        expenseData.forEach(e => {
+          if (e.expense_type in typeMap) {
+            typeMap[e.expense_type] += (e.cost || 0);
+          }
+        });
+        
+        const ctxType = document.getElementById('expenseTypeChart');
+        if (ctxType) {
+          if (expenseTypeChart) expenseTypeChart.destroy();
+          expenseTypeChart = new Chart(ctxType.getContext('2d'), {
+            type: 'pie',
+            data: {
+              labels: ['Business', 'Personal'],
+              datasets: [{
+                data: [typeMap.business, typeMap.personal],
+                backgroundColor: ['#3498db', '#e67e22']
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                title: { display: true, text: 'Expenses by Type', color: '#fff' },
+                legend: { labels: { color: '#ccc' } }
+              }
+            }
+          });
+        }
+        
+        // Monthly Trend Chart (Revenue/Profit)
         const trendMonths = Object.keys(data.charts.monthly_trend).sort();
         const revenues = trendMonths.map(m => data.charts.monthly_trend[m].revenue);
         const profits = trendMonths.map(m => data.charts.monthly_trend[m].profit);

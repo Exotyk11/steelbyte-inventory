@@ -694,6 +694,20 @@ def get_financials():
         cash_flow[k]['in'] = round(cash_flow[k]['in'], 2)
         cash_flow[k]['out'] = round(cash_flow[k]['out'], 2)
     
+    # Expense monthly trend
+    expense_rows = conn3.execute('SELECT cost, purchase_date FROM expenses').fetchall()
+    expense_monthly_trend = {}
+    for r in expense_rows:
+        purchase_date = r['purchase_date']
+        if not purchase_date:
+            continue
+        month_key = purchase_date[:7]  # YYYY-MM
+        if month_key not in expense_monthly_trend:
+            expense_monthly_trend[month_key] = 0.0
+        expense_monthly_trend[month_key] += r['cost'] or 0.0
+    for k in expense_monthly_trend:
+        expense_monthly_trend[k] = round(expense_monthly_trend[k], 2)
+    
     payload = {
         'kpis': {
             'total_revenue': round(total_revenue, 2),
@@ -724,6 +738,7 @@ def get_financials():
             'category_profit': category_profit,
             'monthly_trend': monthly_trend,
             'cash_flow': cash_flow,
+            'expense_monthly_trend': expense_monthly_trend,
         }
     }
 

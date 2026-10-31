@@ -635,8 +635,20 @@ function showToast(message, type = 'success', duration = 3000) {
 let lastDeletedItem = null;
 
 function showUndoBar(itemData) {
-  lastDeletedItem = itemData;
   const undoBar = document.getElementById('undoBar');
+  const undoMessage = document.getElementById('undoMessage');
+  const undoActionBtn = document.getElementById('undoActionBtn');
+  
+  lastDeletedItem = itemData;
+  
+  if (itemData.type === 'expense') {
+    undoMessage.textContent = `Expense "${itemData.name}" deleted`;
+    undoActionBtn.textContent = 'Undo';
+  } else {
+    undoMessage.textContent = `Item "${itemData.name}" deleted`;
+    undoActionBtn.textContent = 'Undo';
+  }
+  
   undoBar.classList.add('show');
 }
 
@@ -644,6 +656,42 @@ function closeUndoBar() {
   const undoBar = document.getElementById('undoBar');
   undoBar.classList.remove('show');
   setTimeout(() => undoBar.classList.remove('show'), 300);
+}
+
+// ============================================
+// EXPENSE EXPORT TO CSV
+// ============================================
+function exportExpensesToCSV() {
+  if (!allExpenses || allExpenses.length === 0) {
+    showToast('No expenses to export', 'warning');
+    return;
+  }
+  
+  const headers = ['Name', 'Type', 'Source', 'Cost', 'Purchase Date', 'Note'];
+  const rows = allExpenses.map(exp => [
+    `"${(exp.name || '').replace(/"/g, '""')}"`,
+    exp.expense_type || '',
+    `"${(exp.source || '').replace(/"/g, '""')}"`,
+    (exp.cost || 0).toFixed(2),
+    exp.purchase_date || '',
+    `"${(exp.note || '').replace(/"/g, '""')}"`,
+  ]);
+  
+  const csvContent = [
+    headers.join(','),
+    ...rows
+  ].join('\n');
+  
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `expenses_${new Date().toISOString().split('T')[0]}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Expenses exported successfully', 'success');
 }
 
 async function undoLastDelete() {
@@ -667,6 +715,71 @@ async function undoLastDelete() {
     }
   } catch (err) {
     showToast('Network error', 'error');
+  }
+}
+
+// ============================================
+// EXPENSE UNDO FUNCTIONALITY
+// ============================================
+let lastDeletedExpense = null;
+
+async function deleteExpense(id) {
+  if (!confirm('Delete this expense? This refunds the cost back to your free cash balance.')) return;
+  try {
+    const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Delete failed');
+    
+    // Store for undo
+    const expenseToDelete = allExpenses.find(e => e.id === id);
+    if (expenseToDelete) {
+      lastDeletedExpense = expenseToDelete;
+      showUndoBar({name: expenseToDelete.name, id: expenseToDelete.id, type: 'expense'});
+    }
+    
+    await loadExpenses();
+    await fetchFinancials();
+  } catch (err) {
+    console.error('Failed to delete expense:', err);
+    alert('Could not delete the expense.');
+  }
+}
+
+async function undoLastExpenseDelete() {
+  if (!lastDeletedExpense) return;
+  
+  try {
+    const res = await fetch('/api/expenses', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name: lastDeletedExpense.name,
+        cost: lastDeletedExpense.cost,
+        purchase_date: lastDeletedExpense.purchase_date,
+        expense_type: lastDeletedExpense.expense_type,
+        source: lastDeletedExpense.source || '',
+        note: lastDeletedExpense.note || ''
+      })
+    });
+    
+    if (res.ok) {
+      showToast('Expense restored successfully', 'success');
+      lastDeletedExpense = null;
+      closeUndoBar();
+      await loadExpenses();
+      await fetchFinancials();
+    } else {
+      showToast('Failed to restore expense', 'error');
+    }
+  } catch (err) {
+    showToast('Network error', 'error');
+  }
+}
+
+function undoLastAction() {
+  if (lastDeletedExpense) {
+    undoLastExpenseDelete();
+  } else if (lastDeletedItem) {
+    undoLastDelete();
   }
 }
 
