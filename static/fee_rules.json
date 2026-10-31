@@ -1,0 +1,9 @@
+{
+  "base_fee": 0.10,
+  "tiers": [
+    { "threshold": 20, "rate": 0.07 },
+    { "threshold": 300, "rate": 0.04 },
+    { "threshold": 4000, "rate": 0.02 },
+    { "threshold": "Infinity", "rate": 0.00 }
+  ]
+}
