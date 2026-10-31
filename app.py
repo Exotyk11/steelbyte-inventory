@@ -620,6 +620,7 @@ def get_financials():
     exp_rows = conn3.execute(
         "SELECT expense_type, COALESCE(SUM(cost),0) as total FROM expenses GROUP BY expense_type"
     ).fetchall()
+    all_expenses_list = conn3.execute('SELECT id, name, expense_type, source, cost, purchase_date, note FROM expenses').fetchall()
     conn3.close()
     total_business_expenses = 0.0
     total_personal_expenses = 0.0
@@ -629,6 +630,18 @@ def get_financials():
         elif r['expense_type'] == 'personal':
             total_personal_expenses = round(r['total'], 2)
     total_expenses = round(total_business_expenses + total_personal_expenses, 2)
+    
+    expenses_data = []
+    for e in all_expenses_list:
+        expenses_data.append({
+            'id': e['id'],
+            'name': e['name'],
+            'expense_type': e['expense_type'],
+            'source': e['source'],
+            'cost': e['cost'],
+            'purchase_date': e['purchase_date'],
+            'note': e['note']
+        })
     
     # Mirrors the ticker's "if everything sold" projection in app.js
     # (renderTicker/computeAll). Computed here so the dashboard KPI cards
@@ -739,7 +752,8 @@ def get_financials():
             'monthly_trend': monthly_trend,
             'cash_flow': cash_flow,
             'expense_monthly_trend': expense_monthly_trend,
-        }
+        },
+        'expenses': expenses_data,
     }
 
     return jsonify(payload)

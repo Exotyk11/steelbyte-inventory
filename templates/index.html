@@ -1570,25 +1570,26 @@ async function fetchFinancials() {
         if (data.kpis.total_personal_expenses !== undefined) document.getElementById('kpi-personal-expenses').textContent = `£${data.kpis.total_personal_expenses.toLocaleString('en-GB', {minimumFractionDigits: 2})}`;
         if (data.kpis.total_expenses !== undefined) document.getElementById('kpi-total-expenses').textContent = `£${data.kpis.total_expenses.toLocaleString('en-GB', {minimumFractionDigits: 2})}`;
         
-        // Expense Summary
-        const expenseCount = allExpenses ? allExpenses.length : 0;
+        // Expense Summary (using data from API)
+        const expensesFromApi = data.expenses || [];
+        const expenseCount = expensesFromApi.length;
         document.getElementById('summary-expense-count').textContent = expenseCount;
         
         const totalExp = data.kpis.total_expenses || 0;
         const avgExpense = expenseCount > 0 ? totalExp / expenseCount : 0;
         document.getElementById('summary-avg-expense').textContent = `£${avgExpense.toFixed(2)}`;
         
-        // Current month expenses (filter from allExpenses)
+        // Current month expenses
         const currentMonth = new Date().toISOString().slice(0, 7);
-        const currentMonthExp = allExpenses ? allExpenses.filter(e => e.purchase_date?.startsWith(currentMonth)).reduce((sum, e) => sum + (e.cost || 0), 0) : 0;
+        const currentMonthExp = expensesFromApi.filter(e => e.purchase_date?.startsWith(currentMonth)).reduce((sum, e) => sum + (e.cost || 0), 0);
         document.getElementById('summary-current-month').textContent = `£${currentMonthExp.toFixed(2)}`;
         
         // Year to date expenses
         const currentYear = new Date().getFullYear();
-        const ytdExp = allExpenses ? allExpenses.filter(e => {
+        const ytdExp = expensesFromApi.filter(e => {
           const year = e.purchase_date?.slice(0, 4);
           return year && parseInt(year) === currentYear;
-        }).reduce((sum, e) => sum + (e.cost || 0), 0) : 0;
+        }).reduce((sum, e) => sum + (e.cost || 0), 0);
         document.getElementById('summary-year-to-date').textContent = `£${ytdExp.toFixed(2)}`;
         
         // Monthly Trend Chart (Expenses)
@@ -1627,8 +1628,8 @@ async function fetchFinancials() {
           });
         }
         
-        // Expense Source Breakdown
-        const expenseData = allExpenses || [];
+        // Expense Source Breakdown (from API data)
+        const expenseData = data.expenses || [];
         const sourceMap = {};
         expenseData.forEach(e => {
           const src = e.source || 'Unknown';
