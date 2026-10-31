@@ -12,6 +12,32 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<!-- Toast Notifications -->
+<div id="toastContainer"></div>
+
+<!-- Backup Modal -->
+<div id="backupModal" class="backup-modal">
+  <div class="backup-content">
+    <h3>Backup & Export</h3>
+    <p>Manage your data safely</p>
+    <div class="backup-actions">
+      <button onclick="backupDatabase()" class="action-btn">Backup Database</button>
+      <button onclick="exportToExcel()" class="action-btn">Export to Excel</button>
+    </div>
+    <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end;">
+      <button onclick="closeBackupModal()" style="background: #333; border: none; color: #fff; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Undo Bar -->
+<div id="undoBar" class="undo-bar">
+  <span>Item deleted</span>
+  <button onclick="undoLastDelete()" style="background: var(--amber); border: none; color: #000; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">Undo</button>
+  <button onclick="closeUndoBar()" style="background: transparent; border: 1px solid #666; color: #aaa; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px;">Dismiss</button>
+</div>
 
 <style>
   body {
@@ -471,6 +497,14 @@
       <p class="brand-eyebrow">PC parts reselling ledger</p>
       <h1 class="brand-title">STEEL <span>BYTE</span></h1>
     </div>
+    <div style="display: flex; gap: 8px;">
+      <button onclick="openBackupModal()" style="background: #333; border: 1px solid #555; color: #fff; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+        💾 Backup
+      </button>
+      <button onclick="bulkDeleteSelected()" style="background: #222; border: 1px solid #e74c3c; color: #e74c3c; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+        🗑️ Delete Selected
+      </button>
+    </div>
   </div>
 
   <!-- View Switcher -->
@@ -616,7 +650,7 @@
   <!-- Add Item Form -->
   <form class="expense-form" id="itemForm">
     <label>Name
-      <input type="text" id="item-name" placeholder="e.g. RTX 3070" required style="width:200px;">
+      <input type="text" id="item-name" placeholder="e.g. RTX 3070" required style="width:200px;" oninput="checkForDuplicates(this.value)">
     </label>
     <label>Category
       <input type="text" id="item-category" placeholder="Auto-detected" style="width:120px;">
@@ -640,6 +674,9 @@
   </form>
 
   <div id="item-suggestion" class="item-suggestion-box" style="display:none;"></div>
+  
+  <!-- Duplicate Warning -->
+  <div id="duplicateWarning"></div>
 
   <!-- Item Ledger Grid -->
   <div class="grid-wrap">

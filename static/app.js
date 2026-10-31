@@ -498,6 +498,13 @@ function attachRowHandlers(){
     if(delBtn){
       delBtn.addEventListener('click', async () => {
         const id = tr.dataset.id;
+        const item = items.find(i => String(i.id) === String(id));
+        
+        // Store for undo
+        if (item) {
+          showUndoBar(item);
+        }
+        
         items = items.filter(i => String(i.id) !== String(id));
         render();
         try {
@@ -599,6 +606,166 @@ function initEventListeners() {
         e.target.value = '';
       }
     });
+  }
+}
+
+// ============================================
+// NEW FUNCTIONS: Toast Notifications
+// ============================================
+function showToast(message, type = 'success', duration = 3000) {
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  
+  document.getElementById('toastContainer').appendChild(toast);
+  
+  // Trigger animation
+  setTimeout(() => toast.classList.add('show'), 10);
+  
+  // Remove after duration
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+// ============================================
+// NEW FUNCTIONS: Undo Bar
+// ============================================
+let lastDeletedItem = null;
+
+function showUndoBar(itemData) {
+  lastDeletedItem = itemData;
+  const undoBar = document.getElementById('undoBar');
+  undoBar.classList.add('show');
+}
+
+function closeUndoBar() {
+  const undoBar = document.getElementById('undoBar');
+  undoBar.classList.remove('show');
+  setTimeout(() => undoBar.classList.remove('show'), 300);
+}
+
+async function undoLastDelete() {
+  if (!lastDeletedItem) return;
+  
+  try {
+    const res = await fetch('/api/undo_delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({item_data: lastDeletedItem})
+    });
+    
+    if (res.ok) {
+      showToast('Item restored successfully', 'success');
+      lastDeletedItem = null;
+      closeUndoBar();
+      await loadItems();
+      if (typeof fetchFinancials === 'function') await fetchFinancials();
+    } else {
+      showToast('Failed to restore item', 'error');
+    }
+  } catch (err) {
+    showToast('Network error', 'error');
+  }
+}
+
+// ============================================
+// NEW FUNCTIONS: Backup & Export
+// ============================================
+async function backupDatabase() {
+  try {
+    const res = await fetch('/api/backup');
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ledger_backup.db';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      closeBackupModal();
+      showToast('Database backed up successfully', 'success');
+    } else {
+      showToast('Backup failed', 'error');
+    }
+  } catch (err) {
+    showToast('Network error during backup', 'error');
+  }
+}
+
+async function exportToExcel() {
+  try {
+    const res = await fetch('/api/export');
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'steelbyte_inventory.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      closeBackupModal();
+      showToast('Inventory exported to Excel', 'success');
+    } else {
+      showToast('Export failed', 'error');
+    }
+  } catch (err) {
+    showToast('Network error during export', 'error');
+  }
+}
+
+function closeBackupModal() {
+  const modal = document.getElementById('backupModal');
+  modal.classList.remove('active');
+  setTimeout(() => modal.style.display = 'none', 300);
+}
+
+function openBackupModal() {
+  const modal = document.getElementById('backupModal');
+  modal.style.display = 'flex';
+  setTimeout(() => modal.classList.add('active'), 10);
+}
+
+// ============================================
+// NEW FUNCTIONS: Duplicate Warning
+// ============================================
+async function checkForDuplicates(name) {
+  if (!name || name.length < 3) return;
+  
+  try {
+    const res = await fetch('/api/duplicate_check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: name})
+    });
+    
+    const result = await res.json();
+    if (result.is_duplicate && result.items.length > 0) {
+      const warning = document.getElementById('duplicateWarning');
+      if (warning) {
+        warning.innerHTML = `
+          <strong>⚠️ Duplicate found:</strong> ${result.items.length} item(s) with the same name.<br>
+          ${result.items.slice(0, 3).map(i => 
+            `<span class="category-tag" style="background: rgba(232,163,61,0.2); margin-right: 4px;">
+              ${i.name} (£${i.cost || 0})
+            </span>`
+          ).join('')}
+        `;
+        warning.classList.add('visible');
+      }
+    } else {
+      const warning = document.getElementById('duplicateWarning');
+      if (warning) {
+        warning.classList.remove('visible');
+      }
+    }
+  } catch (err) {
+    console.error('Duplicate check failed:', err);
   }
 }
 
