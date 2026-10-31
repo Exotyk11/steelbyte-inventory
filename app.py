@@ -621,7 +621,6 @@ def get_financials():
         "SELECT expense_type, COALESCE(SUM(cost),0) as total FROM expenses GROUP BY expense_type"
     ).fetchall()
     all_expenses_list = conn3.execute('SELECT id, name, expense_type, source, cost, purchase_date, note FROM expenses').fetchall()
-    conn3.close()
     total_business_expenses = 0.0
     total_personal_expenses = 0.0
     for r in exp_rows:
@@ -642,6 +641,21 @@ def get_financials():
             'purchase_date': e['purchase_date'],
             'note': e['note']
         })
+    
+    # Expense monthly trend - compute from all_expenses_list before closing conn3
+    expense_monthly_trend = {}
+    for e in all_expenses_list:
+        purchase_date = e['purchase_date']
+        if not purchase_date:
+            continue
+        month_key = purchase_date[:7]  # YYYY-MM
+        if month_key not in expense_monthly_trend:
+            expense_monthly_trend[month_key] = 0.0
+        expense_monthly_trend[month_key] += e['cost'] or 0.0
+    for k in expense_monthly_trend:
+        expense_monthly_trend[k] = round(expense_monthly_trend[k], 2)
+    
+    conn3.close()
     
     # Mirrors the ticker's "if everything sold" projection in app.js
     # (renderTicker/computeAll). Computed here so the dashboard KPI cards
@@ -706,20 +720,6 @@ def get_financials():
     for k in cash_flow:
         cash_flow[k]['in'] = round(cash_flow[k]['in'], 2)
         cash_flow[k]['out'] = round(cash_flow[k]['out'], 2)
-    
-    # Expense monthly trend
-    expense_rows = conn3.execute('SELECT cost, purchase_date FROM expenses').fetchall()
-    expense_monthly_trend = {}
-    for r in expense_rows:
-        purchase_date = r['purchase_date']
-        if not purchase_date:
-            continue
-        month_key = purchase_date[:7]  # YYYY-MM
-        if month_key not in expense_monthly_trend:
-            expense_monthly_trend[month_key] = 0.0
-        expense_monthly_trend[month_key] += r['cost'] or 0.0
-    for k in expense_monthly_trend:
-        expense_monthly_trend[k] = round(expense_monthly_trend[k], 2)
     
     payload = {
         'kpis': {
