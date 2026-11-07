@@ -7,7 +7,8 @@ import time
 from collections import defaultdict
 from datetime import date, datetime
 import pandas as pd
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, Response
+from openpyxl import Workbook
 
 app = Flask(__name__)
 DB_PATH = os.path.join(os.path.dirname(__file__), 'ledger.db')
@@ -1346,36 +1347,6 @@ def delete_item(item_id):
     conn.close()
     return jsonify({'ok': True})
 
-@app.route('/api/export', methods=['GET'])
-def export_items():
-    conn = get_db()
-    rows = conn.execute('SELECT * FROM items ORDER BY id DESC').fetchall()
-    conn.close()
-    
-    import openpyxl
-    from datetime import datetime
-    
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = 'Inventory'
-    
-    headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
-               'Listed Date', 'Sale Date', 'Updated At']
-    ws.append(headers)
-    
-    for row in rows:
-        item = dict(row)
-        ws.append([item.get('id'), item.get('name', ''), item.get('category', ''),
-                  item.get('cost'), item.get('list_price'), item.get('bought_date'),
-                  item.get('list_date'), item.get('sale_date'), item.get('updated_at', '')])
-    
-    output = io.BytesIO()
-    wb.save(output)
-    output.seek(0)
-    
-    return send_file(output, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    as_attachment=True, download_name=f'steelbyte_inventory_{datetime.now().strftime("%Y%m%d")}.xlsx')
-
 @app.route('/api/backup', methods=['GET'])
 def backup_database():
     from datetime import datetime
@@ -1389,16 +1360,129 @@ def backup_database():
     
     return send_file(backup_path, as_attachment=True, download_name=backup_name)
 
+@app.route('/api/export', methods=['POST'])
+def export_data():
+    from datetime import datetime
+    import csv
+    
+    data = request.get_json() or {}
+    export_format = data.get('format', 'excel')
+    
+    conn = get_db()
+    items = conn.execute('SELECT * FROM items ORDER BY id DESC').fetchall()
+    conn.close()
+    
+    if export_format == 'excel':
+        # Export to Excel
+        output = io.BytesIO()
+        wb = Workbook()
+        ws = wb.active
+        ws.title = 'Inventory'
+        
+        # Header row
+        headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
+                   'Listed Date', 'Sold Date', 'Created At', 'Updated At']
+        ws.append(headers)
+        
+        # Data rows
+        for item in items:
+            ws.append([
+                item['id'],
+                item['name'],
+                item['category'],
+                item['cost'] or '',
+                item['list_price'] or '',
+                item['bought_date'] or '',
+                item['list_date'] or '',
+                item['sale_date'] or '',
+                item.get('created_at', ''),
+                item.get('updated_at', '')
+            ])
+        
+        wb.save(output)
+        output.seek(0)
+        
+        return send_file(output, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        as_attachment=True, download_name=f'steelbyte_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx')
+    
+    elif export_format == 'text':
+        # Export to text/CSV format
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Header row
+        headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
+                   'Listed Date', 'Sold Date', 'Created At', 'Updated At']
+        writer.writerow(headers)
+        
+        # Data rows
+        for item in items:
+            writer.writerow([
+                item['id'],
+                item['name'],
+                item['category'],
+                item['cost'] or '',
+                item['list_price'] or '',
+                item['bought_date'] or '',
+                item['list_date'] or '',
+                item['sale_date'] or '',
+                item.get('created_at', ''),
+                item.get('updated_at', '')
+            ])
+        
+        output.seek(0)
+        
+        return Response(output.getvalue(), mimetype='text/csv',
+                       headers={'Content-Disposition': f'attachment; filename=steelbyte_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'})
+    
+    elif export_format == 'db':
+        # Export the database file itself
+        export_name = f'ledger_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.db'
+        export_path = os.path.join(os.path.dirname(DB_PATH), export_name)
+        
+        conn = get_db()
+        conn.execute('VACUUM INTO ?', (export_path,))
+        conn.close()
+        
+        return send_file(export_path, as_attachment=True, download_name=export_name)
+    
+    else:
+        return jsonify({'error': 'Invalid format'}), 400
+
 @app.route('/api/duplicate_check', methods=['POST'])
 def check_duplicates():
     data = request.get_json() or {}
     name = data.get('name', '').strip().lower()
+    cost = data.get('cost', None)
+    purchased_date = data.get('purchased_date', '').strip()
     
     if not name:
         return jsonify({'is_duplicate': False, 'items': []})
     
     conn = get_db()
-    items = conn.execute('SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=?', (name,)).fetchall()
+    
+    # Build query with optional cost and date filters
+    if cost is not None and purchased_date:
+        items = conn.execute(
+            'SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=? AND cost=? AND bought_date=?',
+            (name, cost, purchased_date)
+        ).fetchall()
+    elif cost is not None:
+        items = conn.execute(
+            'SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=? AND cost=?',
+            (name, cost)
+        ).fetchall()
+    elif purchased_date:
+        items = conn.execute(
+            'SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=? AND bought_date=?',
+            (name, purchased_date)
+        ).fetchall()
+    else:
+        items = conn.execute(
+            'SELECT id, name, category, cost, list_price FROM items WHERE LOWER(name)=?',
+            (name,)
+        ).fetchall()
+    
     conn.close()
     
     return jsonify({'is_duplicate': len(items) > 0, 'items': [dict(row) for row in items]})

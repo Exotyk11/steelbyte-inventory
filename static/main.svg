@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="600" height="160">
+  <!-- Symbol -->
+  <g transform="translate(25, 10)" fill="#FFFFFF" color="#FFFFFF">
+    <path d="M 68 18 L 18 88 H 52 V 122 L 102 52 H 68 Z" 
+          fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="68" cy="18" r="11"/>
+    <circle cx="18" cy="88" r="11"/>
+    <circle cx="102" cy="52" r="11"/>
+    <circle cx="52" cy="122" r="11"/>
+  </g>
+  
+  <!-- SteelByte Wordmark -->
+  <text x="165" y="104" 
+        font-family="system-ui, -apple-system, 'Arial Black', sans-serif" 
+        font-weight="900" 
+        font-size="62" 
+        fill="#FFFFFF" 
+        letter-spacing="2">STEELBYTE</text>
+</svg>

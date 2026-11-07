@@ -6,6 +6,14 @@ let searchTerm = '';
 let sortColumn = null;
 let sortAscending = true;
 
+// --- ADVANCED SEARCH FILTER STATE ---
+let filterStatus = 'ALL';
+let filterCategory = 'ALL';
+let filterDateFrom = null;
+let filterDateTo = null;
+let filterCostMin = null;
+let filterCostMax = null;
+
 // Cache for fee_rules.json, fetched once at startup.
 // Kept in sync with app.py's load_fee_rules() — same JSON file, same logic.
 let FEE_RULES = null;
@@ -365,21 +373,133 @@ function updateHeaderIcons() {
   });
 }
 
+// Apply advanced filters to items
+function applyFilters(itemList) {
+  let result = [...itemList];
+
+  // Status filter
+  if (filterStatus !== 'ALL') {
+    result = result.filter(i => calcStatus(i) === filterStatus);
+  }
+
+  // Category filter
+  if (filterCategory !== 'ALL') {
+    result = result.filter(i => {
+      const itemCategory = (i.category && i.category !== 'Other') ? i.category : autoDetectCategory(i.name);
+      return itemCategory === filterCategory;
+    });
+  }
+
+  // Date range filters
+  if (filterDateFrom) {
+    const fromTime = new Date(filterDateFrom + 'T00:00:00').getTime();
+    result = result.filter(i => {
+      const boughtTime = i.bought_date ? new Date(i.bought_date + 'T00:00:00').getTime() : null;
+      return boughtTime && boughtTime >= fromTime;
+    });
+  }
+
+  if (filterDateTo) {
+    const toTime = new Date(filterDateTo + 'T23:59:59').getTime();
+    result = result.filter(i => {
+      const boughtTime = i.bought_date ? new Date(i.bought_date + 'T00:00:00').getTime() : null;
+      return boughtTime && boughtTime <= toTime;
+    });
+  }
+
+  // Cost range filters
+  if (filterCostMin !== null && filterCostMin !== '') {
+    const minCost = parseFloat(filterCostMin);
+    result = result.filter(i => {
+      const cost = i.cost !== null && i.cost !== undefined && i.cost !== '' ? parseFloat(i.cost) : 0;
+      return cost >= minCost;
+    });
+  }
+
+  if (filterCostMax !== null && filterCostMax !== '') {
+    const maxCost = parseFloat(filterCostMax);
+    result = result.filter(i => {
+      const cost = i.cost !== null && i.cost !== undefined && i.cost !== '' ? parseFloat(i.cost) : 0;
+      return cost <= maxCost;
+    });
+  }
+
+  // Text search
+  if (searchTerm.trim()) {
+    const t = searchTerm.toLowerCase();
+    result = result.filter(i => 
+      (i.name || '').toLowerCase().includes(t) || 
+      ((i.category && i.category !== 'Other') ? i.category : autoDetectCategory(i.name)).toLowerCase().includes(t) ||
+      (i.notes || '').toLowerCase().includes(t)
+    );
+  }
+
+  return result;
+}
+
+// Reset all filters
+function resetFilters() {
+  filterStatus = 'ALL';
+  filterCategory = 'ALL';
+  filterDateFrom = null;
+  filterDateTo = null;
+  filterCostMin = null;
+  filterCostMax = null;
+  document.getElementById('filter-status').value = 'ALL';
+  document.getElementById('filter-category').value = 'ALL';
+  document.getElementById('filter-date-from').value = '';
+  document.getElementById('filter-date-to').value = '';
+  document.getElementById('filter-cost-min').value = '';
+  document.getElementById('filter-cost-max').value = '';
+  document.getElementById('search').value = '';
+  searchTerm = '';
+  render();
+}
+
+// Export filtered items
+async function exportFilteredItems() {
+  try {
+    const res = await fetch('/api/export', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format: 'excel'})
+    });
+    
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const now = new Date();
+      const timestamp = now.getFullYear() + 
+        String(now.getMonth() + 1).padStart(2, '0') + 
+        String(now.getDate()).padStart(2, '0') + '_' +
+        String(now.getHours()).padStart(2, '0') + 
+        String(now.getMinutes()).padStart(2, '0') + 
+        String(now.getSeconds()).padStart(2, '0');
+      a.download = 'steelbyte_filtered_export_' + timestamp + '.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      showToast('Filtered items exported to Excel', 'success');
+    }
+  } catch (err) {
+    console.error('Export error:', err);
+    showToast('Export failed', 'error');
+  }
+}
+
 function render(){
   const tbody = document.getElementById('gridBody');
   renderTicker(items);
   if(!tbody) return;
   renderAgeingBanner(items);
 
-  let filtered = items.filter(i => activeFilter==='ALL' || calcStatus(i)===activeFilter);
-  if(searchTerm.trim()){
-    const t = searchTerm.toLowerCase();
-    filtered = filtered.filter(i => 
-      (i.name||'').toLowerCase().includes(t) || 
-      ((i.category && i.category !== 'Other') ? i.category : autoDetectCategory(i.name)).toLowerCase().includes(t)
-    );
-  }
+  // Apply all filters
+  let filtered = applyFilters(items);
 
+  // Sort the filtered results
   filtered = sortItems(filtered);
 
   tbody.innerHTML = filtered.map(item => rowHtml(item, false)).join('');
@@ -574,6 +694,77 @@ function initEventListeners() {
     searchEl.addEventListener('input', (e) => {
       searchTerm = e.target.value;
       render();
+    });
+  }
+
+  // Filter event handlers for advanced search
+  const filterStatusEl = document.getElementById('filter-status');
+  if (filterStatusEl) {
+    filterStatusEl.addEventListener('change', (e) => {
+      filterStatus = e.target.value;
+      render();
+    });
+  }
+  
+  const filterCategoryEl = document.getElementById('filter-category');
+  if (filterCategoryEl) {
+    filterCategoryEl.addEventListener('change', (e) => {
+      filterCategory = e.target.value;
+      render();
+    });
+  }
+  
+  const filterDateFromEl = document.getElementById('filter-date-from');
+  if (filterDateFromEl) {
+    filterDateFromEl.addEventListener('input', (e) => {
+      filterDateFrom = e.target.value || null;
+      render();
+    });
+  }
+  
+  const filterDateToEl = document.getElementById('filter-date-to');
+  if (filterDateToEl) {
+    filterDateToEl.addEventListener('input', (e) => {
+      filterDateTo = e.target.value || null;
+      render();
+    });
+  }
+  
+  const filterCostMinEl = document.getElementById('filter-cost-min');
+  if (filterCostMinEl) {
+    filterCostMinEl.addEventListener('input', (e) => {
+      filterCostMin = e.target.value === '' ? null : parseFloat(e.target.value);
+      render();
+    });
+  }
+  
+  const filterCostMaxEl = document.getElementById('filter-cost-max');
+  if (filterCostMaxEl) {
+    filterCostMaxEl.addEventListener('input', (e) => {
+      filterCostMax = e.target.value === '' ? null : parseFloat(e.target.value);
+      render();
+    });
+  }
+  
+  const resetFiltersBtn = document.getElementById('reset-filters');
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', resetFilters);
+  }
+  
+  // Clear duplicate warning when cost or date changes
+  const costEl = document.getElementById('item-cost');
+  if (costEl) {
+    costEl.addEventListener('input', () => {
+      const warning = document.getElementById('duplicateWarning');
+      if (warning) warning.classList.remove('visible');
+    });
+  }
+
+  const dateEl = document.getElementById('item-bought-date');
+  if (dateEl) {
+    dateEl.addEventListener('input', () => {
+      const warning = document.getElementById('duplicateWarning');
+      if (warning) warning.classList.remove('visible');
     });
   }
 
@@ -809,6 +1000,41 @@ async function backupDatabase() {
   }
 }
 
+// Export filtered items to Excel
+async function exportFilteredItems() {
+  try {
+    const res = await fetch('/api/export', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format: 'excel'})
+    });
+    
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const now = new Date();
+      const timestamp = now.getFullYear() + 
+        String(now.getMonth() + 1).padStart(2, '0') + 
+        String(now.getDate()).padStart(2, '0') + '_' +
+        String(now.getHours()).padStart(2, '0') + 
+        String(now.getMinutes()).padStart(2, '0') + 
+        String(now.getSeconds()).padStart(2, '0');
+      a.download = 'steelbyte_filtered_export_' + timestamp + '.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      showToast('Filtered items exported to Excel', 'success');
+    }
+  } catch (err) {
+    console.error('Export error:', err);
+    showToast('Export failed', 'error');
+  }
+}
+
+
 async function exportToExcel() {
   try {
     const res = await fetch('/api/export');
@@ -844,17 +1070,75 @@ function openBackupModal() {
   setTimeout(() => modal.classList.add('active'), 10);
 }
 
+// Export Data Function
+async function exportData(format) {
+  try {
+    const res = await fetch('/api/export', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format: format})
+    });
+    
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      
+      // Format date for filename
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const timestamp = `${year}${month}${day}_${hours}${minutes}${seconds}`;
+      
+      if (format === 'excel') {
+        a.download = `steelbyte_export_${timestamp}.xlsx`;
+      } else if (format === 'text') {
+        a.download = `steelbyte_export_${timestamp}.csv`;
+      } else if (format === 'db') {
+        a.download = `ledger_export_${timestamp}.db`;
+      }
+      
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      closeBackupModal();
+      
+      const messages = {
+        'excel': 'Inventory exported to Excel',
+        'text': 'Inventory exported to CSV (Notepad)',
+        'db': 'Database exported'
+      };
+      showToast(messages[format] || 'Export completed', 'success');
+    } else {
+      showToast('Export failed', 'error');
+    }
+  } catch (err) {
+    console.error('Export error:', err);
+    showToast('Network error during export', 'error');
+  }
+}
+
 // ============================================
 // NEW FUNCTIONS: Duplicate Warning
 // ============================================
-async function checkForDuplicates(name) {
+async function checkForDuplicates(name, cost, purchased_date) {
   if (!name || name.length < 3) return;
   
   try {
     const res = await fetch('/api/duplicate_check', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name: name})
+      body: JSON.stringify({
+        name: name,
+        cost: cost !== '' ? parseFloat(cost) : null,
+        purchased_date: purchased_date
+      })
     });
     
     const result = await res.json();
@@ -862,10 +1146,10 @@ async function checkForDuplicates(name) {
       const warning = document.getElementById('duplicateWarning');
       if (warning) {
         warning.innerHTML = `
-          <strong>⚠️ Duplicate found:</strong> ${result.items.length} item(s) with the same name.<br>
+          <strong>⚠️ Duplicate found:</strong> ${result.items.length} item(s) with the same name, cost, and purchase date.<br>
           ${result.items.slice(0, 3).map(i => 
             `<span class="category-tag" style="background: rgba(232,163,61,0.2); margin-right: 4px;">
-              ${i.name} (£${i.cost || 0})
+              ${i.name} (£${i.cost || 0}) - ${i.bought_date || 'No date'}
             </span>`
           ).join('')}
         `;

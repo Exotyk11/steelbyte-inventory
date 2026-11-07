@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STEELBYTE</title>
+<title>SteelByte | Inventory & Business Tracker</title>
+<meta name="description" content="SteelByte inventory, cash flow, expenses and resale performance tracker.">
 
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,31 +14,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-<!-- Toast Notifications -->
-<div id="toastContainer"></div>
-
-<!-- Backup Modal -->
-<div id="backupModal" class="backup-modal">
-  <div class="backup-content">
-    <h3>Backup & Export</h3>
-    <p>Manage your data safely</p>
-    <div class="backup-actions">
-      <button onclick="backupDatabase()" class="action-btn">Backup Database</button>
-      <button onclick="exportToExcel()" class="action-btn">Export to Excel</button>
-    </div>
-    <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end;">
-      <button onclick="closeBackupModal()" style="background: #333; border: none; color: #fff; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Close</button>
-    </div>
-  </div>
-</div>
-
-<!-- Undo Bar -->
-<div id="undoBar" class="undo-bar">
-  <span id="undoMessage">Item deleted</span>
-  <button id="undoActionBtn" onclick="undoLastAction()" style="background: var(--amber); border: none; color: #000; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">Undo</button>
-  <button onclick="closeUndoBar()" style="background: transparent; border: 1px solid #666; color: #aaa; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px;">Dismiss</button>
-</div>
 
 <style>
   body {
@@ -81,6 +57,17 @@
 
   .brand-title span {
     color: #3498db;
+  }
+
+  .brand-logo {
+    height: 48px;
+    width: auto;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+
+  .brand-logo:hover {
+    transform: scale(1.05);
   }
 
   /* Standardized KPI Grid System - Keeps all card rows identical in width */
@@ -168,7 +155,78 @@
   .expense-tag.personal { background:rgba(230,126,34,0.15); color:#e67e22; }
   .expense-delete-btn { background:none; border:none; color:#e74c3c; cursor:pointer; font-size:1rem; }
 
+  /* Advanced Search & Filter Bar */
+  .search-filter-bar {
+    background: #1e1e1e;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid #2a2a2a;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-select, .filter-date, .filter-price {
+    background: #12151a;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+    min-width: 120px;
+  }
+
+  .filter-select:focus, .filter-date:focus, .filter-price:focus {
+    border-color: #3498db;
+  }
+
+  .filter-reset {
+    background: #2c2c2c;
+    border: 1px solid #444;
+    color: #aaa;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+
+  .filter-reset:hover {
+    background: #3498db;
+    color: #fff;
+    border-color: #3498db;
+  }
+
+  .search {
+    flex: 1;
+    background: #12151a;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    min-width: 200px;
+  }
+
+  .search:focus {
+    border-color: #3498db;
+  }
+
   /* Control Toolbar */
+/* Control Toolbar */
   .toolbar-container {
     background: #1e1e1e;
     border-radius: 8px;
@@ -397,6 +455,270 @@
   #insightsTable td { padding:8px; border-bottom:1px solid #2a2a2a; font-size:0.8rem; color:#fff; }
   #insightsTable tr:last-child td { border-bottom: none; }
 
+  /* Calculator section styles - Modern design */
+  :root {
+    --calc-bg: #191d23;
+    --calc-panel: #202630;
+    --calc-border: #2a3039;
+    --calc-text: #f1f5f9;
+    --calc-muted: #8b98a9;
+    --calc-blue: #38a5ff;
+    --calc-green: #22c983;
+    --calc-orange: #f59e0b;
+    --calc-purple: #b16ce0;
+  }
+
+  .calculator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .calculator-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--calc-text);
+  }
+
+  .calculator-subtitle {
+    color: var(--calc-muted);
+    font-size: 12px;
+    margin-top: 5px;
+  }
+
+  .section-label {
+    color: var(--calc-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    margin-bottom: 15px;
+  }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    padding: 22px;
+    background: var(--calc-bg);
+    border: 1px solid var(--calc-border);
+    border-radius: 12px;
+    margin-bottom: 30px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #a9b5c5;
+  }
+
+  .input-wrapper {
+    position: relative;
+  }
+
+  .input-wrapper span {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--calc-muted);
+    font-size: 14px;
+  }
+
+  .input-wrapper input {
+    width: 100%;
+    height: 43px;
+    background: #11151a;
+    border: 1px solid #353d48;
+    border-radius: 7px;
+    padding: 0 12px 0 30px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+  }
+
+  .input-wrapper input:focus {
+    border-color: var(--calc-blue);
+    box-shadow: 0 0 0 3px rgba(56,165,255,0.12);
+  }
+
+  .input-wrapper input::placeholder {
+    color: #687586;
+  }
+
+  .slider-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+  }
+
+  .slider-value {
+    color: var(--calc-blue);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    color: var(--calc-muted);
+    font-size: 11px;
+    margin-top: 8px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--calc-blue);
+    cursor: pointer;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    -webkit-appearance: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--calc-blue);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: var(--calc-blue);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  .results-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--calc-green);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--calc-green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(34,201,131,0.5);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .result-card {
+    position: relative;
+    background: var(--calc-bg);
+    border: 1px solid var(--calc-border);
+    border-radius: 10px;
+    padding: 19px;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .result-card:hover {
+    background: var(--calc-panel);
+    transform: translateY(-2px);
+  }
+
+  .result-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--result-accent);
+  }
+
+  .result-label {
+    color: #a9b5c5;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+    margin-bottom: 13px;
+  }
+
+  .result-value {
+    color: var(--result-accent);
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -0.6px;
+  }
+
+  .result-description {
+    color: var(--calc-muted);
+    font-size: 11px;
+    margin-top: 7px;
+  }
+
+  .offer-card {
+    background: linear-gradient(135deg, #17283a, #19212b);
+    border-color: rgba(56,165,255,0.3);
+    grid-column: span 2;
+  }
+
+  .offer-card .result-value {
+    font-size: 30px;
+    color: var(--calc-blue);
+  }
+
+  .offer-card .result-label {
+    color: #c5d9eb;
+  }
+
+  .offer-card .result-description {
+    color: #9aafc3;
+  }
+
+  .calculation-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    background: rgba(56,165,255,0.06);
+    border: 1px solid rgba(56,165,255,0.15);
+    border-radius: 8px;
+    color: #a8b8ca;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 20px;
+  }
+
+  .calculation-note strong {
+    color: #dcecff;
+  }
+
   .confidence-tag {
     padding:2px 8px; border-radius:10px; font-size:0.68rem; font-weight:600; text-transform:uppercase;
   }
@@ -485,9 +807,63 @@
   }
   .ageing-chip strong { color:#e67e22; }
   
+
+  /* Consistent keyboard focus and disabled-state feedback. */
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid #3498db;
+    outline-offset: 2px;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .tab, .btn-save, .view-switch button {
+    min-height: 36px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
 </style>
 </head>
 <body>
+
+<!-- Toast Notifications -->
+<div id="toastContainer"></div>
+
+<!-- Backup Modal -->
+<div id="backupModal" class="backup-modal">
+  <div class="backup-content">
+    <h3>Export Data</h3>
+    <p>Choose a format to export your database</p>
+    <div class="backup-actions" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+      <button onclick="exportData('excel')" class="action-btn" style="border-top: 3px solid #4CAF50; background: #1a2e1a;">
+        📊 Excel (.xlsx)
+      </button>
+      <button onclick="exportData('text')" class="action-btn" style="border-top: 3px solid #2196F3; background: #1a242f;">
+        📝 Notepad (.csv)
+      </button>
+      <button onclick="exportData('db')" class="action-btn" style="border-top: 3px solid #FF9800; background: #2f261a;">
+        💾 Database (.db)
+      </button>
+    </div>
+    <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end;">
+      <button onclick="closeBackupModal()" style="background: #333; border: none; color: #fff; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Undo Bar -->
+<div id="undoBar" class="undo-bar">
+  <span id="undoMessage">Item deleted</span>
+  <button id="undoActionBtn" onclick="undoLastAction()" style="background: var(--amber); border: none; color: #000; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">Undo</button>
+  <button onclick="closeUndoBar()" style="background: transparent; border: 1px solid #666; color: #aaa; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px;">Dismiss</button>
+</div>
 
 <div class="wrap">
 
@@ -495,9 +871,14 @@
   <div class="head">
     <div>
       <p class="brand-eyebrow">PC parts reselling ledger</p>
-      <h1 class="brand-title">STEEL <span>BYTE</span></h1>
+      <a href="/" style="text-decoration: none; display: block;">
+        <img src="/static/main.svg" alt="SteelByte" class="brand-logo" style="margin-top: -5px;">
+      </a>
     </div>
     <div style="display: flex; gap: 8px;">
+      <button onclick="openBackupModal()" style="background: #333; border: 1px solid #4CAF50; color: #4CAF50; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+        📤 Export
+      </button>
       <button onclick="openBackupModal()" style="background: #333; border: 1px solid #555; color: #fff; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
         💾 Backup
       </button>
@@ -511,6 +892,7 @@
   <div class="view-switch" id="viewSwitch">
     <button class="active" data-view="inventory">📦 Inventory</button>
     <button data-view="expenses">💸 Expenses</button>
+    <button data-view="calculator">🧮 Calculator</button>
     <button data-view="insights">📈 Insights</button>
   </div>
 
@@ -623,55 +1005,220 @@
     <canvas id="cashFlowChart"></canvas>
   </div>
   
-<!-- Control Toolbar -->
-  <div id="ageingBanner"></div>
-  <div class="toolbar-container">
-    <div class="tabs-group" id="tabs">
-      <button class="tab active" data-filter="ALL">All</button>
-      <button class="tab" data-filter="PLANNED">Planned</button>
-      <button class="tab" data-filter="ARRIVING">Arriving</button>
-      <button class="tab" data-filter="LISTED">Listed</button>
-      <button class="tab" data-filter="SOLD">Sold</button>
-    </div>
 
-    <div class="actions-group">
-      <input class="search" id="search" placeholder="Search items…" />
-      
-      <!-- Excel / CSV Import -->
-      <input type="file" id="importFile" accept=".csv, .xlsx, .xls" style="display: none;" />
-      <button class="tab" onclick="document.getElementById('importFile').click()">📥 Import</button>
+<!-- ==================== SEARCH & FILTER BAR ==================== -->
+<section class="search-filter-bar" aria-label="Search and filter inventory">
 
-      <button id="save-all-btn" class="btn-save" onclick="saveAllItems()">
-        Save All
-      </button>
-    </div>
+  <!-- Search and Dropdown Filters -->
+  <div class="search-row">
+
+    <input
+      type="search"
+      id="search"
+      class="search"
+      placeholder="Search items by name or category..."
+      aria-label="Search inventory"
+    />
+
+    <select
+      id="filter-status"
+      class="filter-select"
+      title="Filter by status"
+      aria-label="Filter by status"
+    >
+      <option value="ALL">All Statuses</option>
+      <option value="PLANNED">Planned</option>
+      <option value="ARRIVING">Arriving</option>
+      <option value="LISTED">Listed</option>
+      <option value="SOLD">Sold</option>
+    </select>
+
+    <select
+      id="filter-category"
+      class="filter-select"
+      title="Filter by category"
+      aria-label="Filter by category"
+    >
+      <option value="ALL">All Categories</option>
+      <option value="GPU">GPU</option>
+      <option value="CPU">CPU</option>
+      <option value="RAM">RAM</option>
+      <option value="Storage">Storage</option>
+      <option value="Motherboard">Motherboard</option>
+      <option value="PSU">PSU</option>
+      <option value="Cooler">Cooler</option>
+      <option value="Other">Other</option>
+    </select>
+
   </div>
-  
-  <!-- Add Item Form -->
-  <form class="expense-form" id="itemForm">
-    <label>Name
-      <input type="text" id="item-name" placeholder="e.g. RTX 3070" required style="width:200px;" oninput="checkForDuplicates(this.value)">
-    </label>
-    <label>Category
-      <input type="text" id="item-category" placeholder="Auto-detected" style="width:120px;">
-    </label>
-    <label>Cost (£)
-      <input type="number" id="item-cost" step="0.01" min="0" style="width:100px;">
-    </label>
-    <label>Listing Price (£)
-      <input type="number" id="item-list-price" step="0.01" min="0" style="width:120px;">
-    </label>
-    <label>Bought Date
-      <input type="date" id="item-bought-date">
-    </label>
-    <label>Listed Date
-      <input type="date" id="item-list-date">
-    </label>
-    <label>Sold Date
-      <input type="date" id="item-sale-date">
-    </label>
-    <button type="submit" class="btn-save">+ Add Item</button>
-  </form>
+
+  <!-- Advanced Filters and Actions -->
+  <div class="search-row">
+
+    <input
+      type="date"
+      id="filter-date-from"
+      class="filter-date"
+      title="Filter from date"
+      aria-label="Date from"
+    />
+
+    <input
+      type="date"
+      id="filter-date-to"
+      class="filter-date"
+      title="Filter to date"
+      aria-label="Date to"
+    />
+
+    <input
+      type="number"
+      id="filter-cost-min"
+      class="filter-price"
+      step="0.01"
+      min="0"
+      placeholder="Min Cost (£)"
+      title="Minimum purchase cost"
+      aria-label="Minimum cost"
+    />
+
+    <input
+      type="number"
+      id="filter-cost-max"
+      class="filter-price"
+      step="0.01"
+      min="0"
+      placeholder="Max Cost (£)"
+      title="Maximum purchase cost"
+      aria-label="Maximum cost"
+    />
+
+    <button
+      type="button"
+      id="reset-filters"
+      class="filter-reset"
+      title="Reset all filters"
+    >
+      🔄 Reset
+    </button>
+
+    <!-- Import File -->
+    <input
+      type="file"
+      id="importFile"
+      accept=".csv,.xlsx,.xls"
+      hidden
+    />
+
+    <button
+      type="button"
+      class="tab"
+      onclick="document.getElementById('importFile').click()"
+    >
+      📥 Import
+    </button>
+
+  </div>
+
+</section>
+<!-- ==================== ADD INVENTORY ITEM ==================== -->
+<form class="expense-form" id="itemForm">
+  <!-- Item Name -->
+  <label for="item-name">
+    Name
+    <input
+      type="text"
+      id="item-name"
+      placeholder="e.g. RTX 3070"
+      required
+      autocomplete="off"
+      oninput="checkForDuplicates(
+        this.value,
+        document.getElementById('item-cost').value,
+        document.getElementById('item-bought-date').value
+      )"
+    />
+  </label>
+
+  <!-- Category -->
+  <label for="item-category">
+    Category
+    <input
+      type="text"
+      id="item-category"
+      placeholder="Auto-detected"
+      autocomplete="off"
+    />
+  </label>
+
+  <!-- Purchase Cost -->
+  <label for="item-cost">
+    Cost (£)
+    <input
+      type="number"
+      id="item-cost"
+      step="0.01"
+      min="0"
+      placeholder="0.00"
+      inputmode="decimal"
+    />
+  </label>
+
+  <!-- Listing Price -->
+  <label for="item-list-price">
+    Listing Price (£)
+    <input
+      type="number"
+      id="item-list-price"
+      step="0.01"
+      min="0"
+      placeholder="0.00"
+      inputmode="decimal"
+    />
+    <div
+      id="calculated-fee"
+      aria-live="polite"
+      style="min-height: 1.5em; font-size: 0.75rem; color: #8b95a1;"
+    ></div>
+  </label>
+
+  <!-- Purchase Date -->
+  <label for="item-bought-date">
+    Bought Date
+    <input
+      type="date"
+      id="item-bought-date"
+    />
+  </label>
+
+  <!-- Listing Date -->
+  <label for="item-list-date">
+    Listed Date
+    <input
+      type="date"
+      id="item-list-date"
+    />
+  </label>
+
+  <!-- Sale Date -->
+  <label for="item-sale-date">
+    Sold Date
+    <input
+      type="date"
+      id="item-sale-date"
+    />
+  </label>
+
+  <!-- Submit -->
+  <button
+    type="submit"
+    class="btn-save, "
+  >
+    + Add Item
+  </button>
+
+</form>
+
 
   <div id="item-suggestion" class="item-suggestion-box" style="display:none;"></div>
   
@@ -748,7 +1295,18 @@
       </div>
     </div>
     
-    <div class="toolbar">
+    <!-- Expense Charts -->
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseMonthlyTrendChart"></canvas>
+    </div>
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseSourceChart"></canvas>
+    </div>
+    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
+      <canvas id="expenseTypeChart"></canvas>
+    </div>
+
+       <div class="toolbar">
       <div class="expense-filters" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         <input type="text" id="expense-search" class="search" placeholder="Search expenses..." style="min-width: 200px;">
         <label>Type
@@ -803,17 +1361,6 @@
       <button type="submit" class="btn-save">+ Add Expense</button>
     </form>
 
-    <!-- Expense Charts -->
-    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
-      <canvas id="expenseMonthlyTrendChart"></canvas>
-    </div>
-    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
-      <canvas id="expenseSourceChart"></canvas>
-    </div>
-    <div class="chart-box" style="height: 260px; margin-bottom: 24px;">
-      <canvas id="expenseTypeChart"></canvas>
-    </div>
-
     <div class="grid-wrap">
       <table id="expensesTable">
         <thead>
@@ -834,6 +1381,108 @@
 
   </div>
   <!-- /expenses-view -->
+
+  <!-- Calculator View -->
+  <div id="calculator-view" style="display:none;">
+    <div class="calculator-header">
+      <div>
+        <div class="calculator-title">Buying Calculator</div>
+        <div class="calculator-subtitle">
+          Calculate your maximum purchase price and expected profitability.
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Calculator Settings</div>
+
+    <div class="input-grid">
+      <div class="input-group">
+        <label for="calc-resale-price">Expected Resale Price</label>
+        <div class="input-wrapper">
+          <span>£</span>
+          <input type="number" id="calc-resale-price" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="calc-shipping">Inbound Shipping Cost</label>
+        <div class="input-wrapper">
+          <span>£</span>
+          <input type="number" id="calc-shipping" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="slider-heading">
+          <label for="calc-margin" style="margin:0;">Target Profit Margin</label>
+          <span class="slider-value" id="calc-margin-value">20%</span>
+        </div>
+
+        <input type="range" id="calc-margin" min="0" max="100" value="20" step="1">
+
+        <div class="slider-labels">
+          <span>0%</span>
+          <span>50%</span>
+          <span>100%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-heading">
+      <div class="section-label" style="margin:0;">Calculation Results</div>
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        Live calculation
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card" style="--result-accent:var(--calc-blue)">
+        <div class="result-label">Net Resale Proceeds</div>
+        <div class="result-value" id="calc-net-proceeds">£0.00</div>
+        <div class="result-description">After selling fees</div>
+      </div>
+
+      <div class="result-card" style="--result-accent:var(--calc-green)">
+        <div class="result-label">Target Profit</div>
+        <div class="result-value" id="calc-target-profit">£0.00</div>
+        <div class="result-description">Based on resale price</div>
+      </div>
+
+      <div class="result-card" style="--result-accent:var(--calc-orange)">
+        <div class="result-label">Inbound Shipping</div>
+        <div class="result-value" id="calc-shipping-result">£0.00</div>
+        <div class="result-description">Cost deducted from proceeds</div>
+      </div>
+
+      <div class="result-card offer-card" style="--result-accent:var(--calc-blue)">
+        <div class="result-label">Maximum Seller Offer</div>
+        <div class="result-value" id="calc-max-offer">£0.00</div>
+        <div class="result-description">
+          Maximum amount you can pay while achieving your target margin
+        </div>
+      </div>
+
+      <div class="result-card" style="--result-accent:var(--calc-purple)">
+        <div class="result-label">Selling Fees</div>
+        <div class="result-value" id="calc-selling-fees">£0.00</div>
+        <div class="result-description">Fixed deduction + percentage fee</div>
+      </div>
+    </div>
+
+    <div class="calculation-note">
+      <span>ⓘ</span>
+      <div>
+        <strong>How this calculation works:</strong>
+        Selling fees are calculated using a £0.70 fixed deduction
+        and a 1.04 divisor. Your target profit is calculated as
+        a percentage of the expected resale price. Shipping and
+        target profit are then deducted from net resale proceeds
+        to determine your maximum seller offer.
+      </div>
+    </div>
+  </div>
+  <!-- /calculator-view -->
 
   <!-- Insights View -->
   <div id="insights-view" style="display:none;">
@@ -893,6 +1542,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupViewSwitch();
     setupExpenseForm();
     setupItemForm();
+    setupCalculator();
     setupInsightsFilters();
     setupInsightsSorting();
     loadInsights();
@@ -913,6 +1563,7 @@ function setupViewSwitch(){
       const view = btn.dataset.view;
       document.getElementById('inventory-view').style.display = view === 'inventory' ? '' : 'none';
       document.getElementById('expenses-view').style.display = view === 'expenses' ? '' : 'none';
+      document.getElementById('calculator-view').style.display = view === 'calculator' ? '' : 'none';
       document.getElementById('insights-view').style.display = view === 'insights' ? '' : 'none';
       if (view === 'expenses') loadExpenses();
       if (view === 'insights') loadInsights();
@@ -977,7 +1628,7 @@ function renderExpenses(expenses){
         </td>
         <td data-label="Source"><input type="text" class="edit-source" list="sourceOptions" value="${expEscapeHtml(exp.source || '')}"></td>
         <td data-label="Cost"><input type="number" step="0.01" class="edit-cost" value="${exp.cost ?? ''}"></td>
-        <td data-label="Date"><input type="date" class="edit-date" value="${exp.purchase_date || ''}"></td>
+        <td data-label="Date"><input type="date" class="edit-date" value="${expEscapeHtml(exp.purchase_date || '')}"></td>
         <td data-label="Note"><input type="text" class="edit-note" value="${expEscapeHtml(exp.note || '')}"></td>
         <td>
           <button class="expense-edit-btn save-expense-btn" data-id="${exp.id}" title="Save">💾</button>
@@ -987,10 +1638,10 @@ function renderExpenses(expenses){
     } else {
       tr.innerHTML = `
         <td data-label="Name">${expEscapeHtml(exp.name)}</td>
-        <td data-label="Type"><span class="expense-tag ${exp.expense_type}">${exp.expense_type}</span></td>
+        <td data-label="Type"><span class="expense-tag ${exp.expense_type === 'personal' ? 'personal' : 'business'}">${exp.expense_type === 'personal' ? 'personal' : 'business'}</span></td>
         <td data-label="Source">${expEscapeHtml(exp.source || '—')}</td>
         <td data-label="Cost">£${(exp.cost || 0).toLocaleString('en-GB', {minimumFractionDigits:2})}</td>
-        <td data-label="Date">${exp.purchase_date || ''}</td>
+        <td data-label="Date">${expEscapeHtml(exp.purchase_date || '')}</td>
         <td data-label="Note">${expEscapeHtml(exp.note || '')}</td>
         <td>
           <button class="expense-edit-btn edit-expense-btn" data-id="${exp.id}" title="Edit">✏️</button>
@@ -1028,7 +1679,10 @@ async function saveExpenseEdit(id, tr){
   const expense_type = tr.querySelector('.edit-type').value;
   const source = tr.querySelector('.edit-source').value.trim();
   const note = tr.querySelector('.edit-note').value.trim();
-  if (!name || isNaN(cost)) return;
+  if (!name || !Number.isFinite(cost) || cost < 0 || !purchase_date) {
+    alert('Enter a valid expense name, non-negative cost and purchase date.');
+    return;
+  }
 
   try {
     const res = await fetch(`/api/expenses/${id}`, {
@@ -1044,6 +1698,53 @@ async function saveExpenseEdit(id, tr){
     console.error('Failed to save expense:', err);
     alert('Could not save changes.');
   }
+}
+
+// --- CALCULATOR LOGIC ---
+// What: Calculates maximum offer price based on target profit margin
+// How: Takes resale price, shipping cost, and profit margin to determine
+//      net proceeds after fees, then calculates maximum offer price
+function setupCalculator(){
+  const resaleInput = document.getElementById('calc-resale-price');
+  const shippingInput = document.getElementById('calc-shipping');
+  const marginSlider = document.getElementById('calc-margin');
+  const marginDisplay = document.getElementById('calc-margin-value');
+
+  function updateCalculator(){
+    const resale = parseFloat(resaleInput.value) || 0;
+    const shipping = parseFloat(shippingInput.value) || 0;
+    const margin = parseFloat(marginSlider.value);
+
+    marginDisplay.textContent = margin + '%';
+
+    // Selling fees: fixed £0.70 + divisor 1.04
+    // Net resale = (Resale Price - 0.70) / 1.04
+    const sellingFees = resale - (resale - 0.70) / 1.04;
+    const netResale = (resale - 0.70) / 1.04;
+
+    // Target profit = Resale Price × Margin %
+    const targetProfit = resale * (margin / 100);
+
+    // Maximum offer = Net resale - Target profit - Shipping
+    const maxOffer = netResale - targetProfit - shipping;
+
+    document.getElementById('calc-net-proceeds').textContent = '£' + netResale.toLocaleString('en-GB', {minimumFractionDigits:2});
+    document.getElementById('calc-target-profit').textContent = '£' + targetProfit.toLocaleString('en-GB', {minimumFractionDigits:2});
+    document.getElementById('calc-shipping-result').textContent = '£' + shipping.toLocaleString('en-GB', {minimumFractionDigits:2});
+    document.getElementById('calc-max-offer').textContent = '£' + maxOffer.toLocaleString('en-GB', {minimumFractionDigits:2});
+    document.getElementById('calc-selling-fees').textContent = '£' + sellingFees.toLocaleString('en-GB', {minimumFractionDigits:2});
+
+    // Visually distinguish a negative maximum offer
+    const offerEl = document.getElementById('calc-max-offer');
+    offerEl.style.color = maxOffer < 0 ? '#ef6262' : 'var(--calc-blue)';
+  }
+
+  resaleInput.addEventListener('input', updateCalculator);
+  shippingInput.addEventListener('input', updateCalculator);
+  marginSlider.addEventListener('input', updateCalculator);
+
+  // Initialize display
+  updateCalculator();
 }
 
 // --- LIVE SUGGESTIONS ON THE ADD ITEM FORM ---
@@ -1391,6 +2092,13 @@ function setupInsightsSorting(){
 function setupExpenseForm(){
   const form = document.getElementById('expenseForm');
   if (!form) return;
+  const listPriceInput = document.getElementById('item-list-price');
+  if (listPriceInput) {
+    listPriceInput.addEventListener('input', () => {
+      updateFormCalculations();
+    });
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('exp-name').value.trim();
@@ -1399,7 +2107,10 @@ function setupExpenseForm(){
     const expense_type = document.getElementById('exp-type').value;
     const source = document.getElementById('exp-source').value.trim();
     const note = document.getElementById('exp-note').value.trim();
-    if (!name || isNaN(cost)) return;
+    if (!name || !Number.isFinite(cost) || cost < 0 || !purchase_date) {
+      alert('Enter a valid expense name, non-negative cost and purchase date.');
+      return;
+    }
 
     try {
       const res = await fetch('/api/expenses', {
@@ -1449,6 +2160,47 @@ function setupExpenseForm(){
 // Careful: Category auto-detects live as you type the name, same
 //      behaviour as the old inline blank row — but only while you
 //      haven't typed a category yourself (tracked via autoTyped flag).
+// Item validation helpers
+function validateItemForm(name, cost, listPrice) {
+  const errors = [];
+  if (listPrice !== null && listPrice > 0 && cost === null) {
+    errors.push('Please enter a cost before setting a listing price.');
+  }
+  if (listPrice !== null && cost !== null && listPrice > 0 && cost > 0) {
+    const fee = calcFee(listPrice);
+    const profit = listPrice - cost - (fee || 0);
+    if (profit < 0) {
+      errors.push('Warning: Listing price may result in a loss after fees. Net: ' + String.fromCharCode(163) + profit.toFixed(2));
+    }
+  }
+  const boughtDate = document.getElementById('item-bought-date').value;
+  const soldDate = document.getElementById('item-sale-date').value;
+  if (boughtDate && soldDate) {
+    const boughtTime = new Date(boughtDate + 'T00:00:00').getTime();
+    const soldTime = new Date(soldDate + 'T00:00:00').getTime();
+    if (soldTime < boughtTime) {
+      errors.push('Sold date must be after bought date.');
+    }
+  }
+  return errors;
+}
+
+function updateFormCalculations() {
+  const cost = document.getElementById('item-cost').value;
+  const listPrice = document.getElementById('item-list-price').value;
+  const calculatedFeeDiv = document.getElementById('calculated-fee');
+  if (listPrice && listPrice !== '' && cost && cost !== '') {
+    const listNum = parseFloat(listPrice);
+    const fee = calcFee(listNum);
+    const profit = listNum - parseFloat(cost) - (fee || 0);
+    const roi = parseFloat(cost) > 0 ? ((profit / parseFloat(cost)) * 100).toFixed(1) : 0;
+    if (calculatedFeeDiv) {
+      calculatedFeeDiv.innerHTML = '<span style="color: #8b95a1; font-size: 0.75rem;">Fee: <strong>' + String.fromCharCode(163) + fee.toFixed(2) + '</strong> | Profit: <strong style="color: ' + (profit >= 0 ? '#2ecc71' : '#e74c3c') + '">' + String.fromCharCode(163) + profit.toFixed(2) + '</strong> | ROI: <strong style="color: ' + (roi >= 0 ? '#2ecc71' : '#e74c3c') + '">' + roi + '%</strong></span>';
+    }
+  } else if (calculatedFeeDiv) {
+    calculatedFeeDiv.innerHTML = '';
+  }
+}
 function setupItemForm(){
   const form = document.getElementById('itemForm');
   if (!form) return;
@@ -1472,7 +2224,11 @@ function setupItemForm(){
     }
   });
 
-  categoryInput.addEventListener('input', updateItemSuggestion);
+  categoryInput.addEventListener('input', () => {
+    // A user edit takes control away from automatic category detection.
+    categoryInput.dataset.autoTyped = 'false';
+    updateItemSuggestion();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1483,11 +2239,25 @@ function setupItemForm(){
     const costVal = document.getElementById('item-cost').value;
     const listVal = document.getElementById('item-list-price').value;
 
+    const cost = costVal === '' ? null : Number(costVal);
+    const listPrice = listVal === '' ? null : Number(listVal);
+    const errors = validateItemForm(name, cost, listPrice);
+    if (errors.length > 0) {
+      alert(errors.join('\n'));
+      return;
+    }
+
+    if ((cost !== null && (!Number.isFinite(cost) || cost < 0)) ||
+        (listPrice !== null && (!Number.isFinite(listPrice) || listPrice < 0))) {
+      alert('Cost and listing price must be valid non-negative amounts.');
+      return;
+    }
+
     const values = {
       name,
       category: categoryInput.value.trim() || autoDetectCategory(name),
-      cost: costVal !== '' ? parseFloat(costVal) : null,
-      list_price: listVal !== '' ? parseFloat(listVal) : null,
+      cost,
+      list_price: listPrice,
       bought_date: document.getElementById('item-bought-date').value || null,
       list_date: document.getElementById('item-list-date').value || null,
       sale_date: document.getElementById('item-sale-date').value || null,
@@ -1580,7 +2350,8 @@ async function fetchFinancials() {
         document.getElementById('summary-avg-expense').textContent = `£${avgExpense.toFixed(2)}`;
         
         // Current month expenses
-        const currentMonth = new Date().toISOString().slice(0, 7);
+        const now = new Date();
+        const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const currentMonthExp = expensesFromApi.filter(e => e.purchase_date?.startsWith(currentMonth)).reduce((sum, e) => sum + (e.cost || 0), 0);
         document.getElementById('summary-current-month').textContent = `£${currentMonthExp.toFixed(2)}`;
         
@@ -1851,6 +2622,7 @@ async function saveAllItems() {
 
     const rows = document.querySelectorAll('#gridBody tr');
     const itemsToSave = [];
+    let validationError = null;
 
     rows.forEach(row => {
         const id = row.getAttribute('data-id') || row.dataset.id || null;
@@ -1867,17 +2639,34 @@ async function saveAllItems() {
         const listDateVal = row.querySelector('[data-field="list_date"]')?.value;
         const saleDateVal = row.querySelector('[data-field="sale_date"]')?.value;
 
+        const cost = costVal !== '' && costVal !== undefined ? Number(costVal) : null;
+        const listPrice = listVal !== '' && listVal !== undefined ? Number(listVal) : null;
+        if ((cost !== null && (!Number.isFinite(cost) || cost < 0)) ||
+            (listPrice !== null && (!Number.isFinite(listPrice) || listPrice < 0))) {
+            validationError = `Invalid cost or listing price for ${name}`;
+            return;
+        }
+
         itemsToSave.push({
             id: id ? parseInt(id, 10) : null,
             name: name,
             category: categoryVal && categoryVal.trim() ? categoryVal.trim() : 'Other',
-            cost: costVal !== '' && costVal !== undefined ? parseFloat(costVal) : null,
-            list_price: listVal !== '' && listVal !== undefined ? parseFloat(listVal) : null,
+            cost,
+            list_price: listPrice,
             bought_date: boughtVal || null,
             list_date: listDateVal || null,
             sale_date: saleDateVal || null
         });
     });
+
+    if (validationError) {
+        alert(validationError);
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save All';
+        }
+        return;
+    }
 
     try {
         const response = await fetch('/api/items/batch_save', {
@@ -1886,7 +2675,7 @@ async function saveAllItems() {
             body: JSON.stringify(itemsToSave)
         });
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
 
         if (response.ok) {
             alert('Database updated successfully!');
@@ -1897,7 +2686,7 @@ async function saveAllItems() {
         }
     } catch (err) {
         console.error('Failed to save items:', err);
-        alert('Network error while saving changes.');
+        alert(err.message || 'Network error while saving changes.');
     } finally {
         if (saveBtn) {
             saveBtn.disabled = false;
