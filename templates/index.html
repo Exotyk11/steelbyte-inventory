@@ -6,14 +6,34 @@
 <title>SteelByte | Inventory & Business Tracker</title>
 <meta name="description" content="SteelByte inventory, cash flow, expenses and resale performance tracker.">
 
+<!-- ============================================
+     STEELBYTE INVENTORY TRACKER
+     ============================================
+     This is the main HTML file for the application.
+     It contains 4 tabs:
+       1. INVENTORY - Manage your PC parts inventory
+       2. EXPENSES - Track business and personal expenses
+       3. CALCULATOR - Calculate buying power and profit margins
+       4. INSIGHTS - AI-powered recommendations
+     ============================================ -->
+
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+<!-- ============================================
+     JAVASCRIPT LIBRARIES
+     ============================================
+     - Chart.js: For creating charts and graphs
+     - XLSX: For Excel file export functionality
+     - app.js: Main application logic (loaded here)
+     ============================================ -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}?v=4"></script>
 
 <style>
   body {
@@ -457,15 +477,15 @@
 
   /* Calculator section styles - Modern design */
   :root {
-    --calc-bg: #191d23;
-    --calc-panel: #202630;
-    --calc-border: #2a3039;
-    --calc-text: #f1f5f9;
-    --calc-muted: #8b98a9;
-    --calc-blue: #38a5ff;
-    --calc-green: #22c983;
-    --calc-orange: #f59e0b;
-    --calc-purple: #b16ce0;
+    --calc-bg: #1e1e1e;
+    --calc-panel: #2a2a2a;
+    --calc-border: #333;
+    --calc-text: #e0e0e0;
+    --calc-muted: #8b95a1;
+    --calc-blue: #3498db;
+    --calc-green: #2ecc71;
+    --calc-orange: #e67e22;
+    --calc-purple: #9b59b6;
   }
 
   .calculator-header {
@@ -529,25 +549,26 @@
     font-size: 14px;
   }
 
-  .input-wrapper input {
+  .input-wrapper input, .input-wrapper input[contenteditable] {
     width: 100%;
-    height: 43px;
-    background: #11151a;
-    border: 1px solid #353d48;
-    border-radius: 7px;
+    height: 38px;
+    background: #12151a;
+    border: 1px solid #333;
+    border-radius: 4px;
     padding: 0 12px 0 30px;
-    color: white;
-    font-size: 14px;
+    color: #fff;
+    font-size: 0.85rem;
     outline: none;
     transition: border 0.2s, box-shadow 0.2s;
+    font-family: 'IBM Plex Mono', monospace;
   }
 
-  .input-wrapper input:focus {
+  .input-wrapper input:focus, .input-wrapper input[contenteditable]:focus {
     border-color: var(--calc-blue);
-    box-shadow: 0 0 0 3px rgba(56,165,255,0.12);
+    box-shadow: 0 0 0 3px rgba(52,152,219,0.12);
   }
 
-  .input-wrapper input::placeholder {
+  .input-wrapper input::placeholder, .input-wrapper input[contenteditable]::placeholder {
     color: #687586;
   }
 
@@ -560,16 +581,24 @@
 
   .slider-value {
     color: var(--calc-blue);
-    font-size: 17px;
+    font-size: 0.85rem;
     font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
   }
 
   .slider-labels {
     display: flex;
     justify-content: space-between;
     color: var(--calc-muted);
-    font-size: 11px;
+    font-size: 0.65rem;
     margin-top: 8px;
+  }
+
+  .slider-value.display-value {
+    color: var(--calc-blue);
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
   }
 
   input[type="range"] {
@@ -671,25 +700,26 @@
 
   .result-value {
     color: var(--result-accent);
-    font-size: 23px;
-    font-weight: 750;
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
     letter-spacing: -0.6px;
   }
 
   .result-description {
     color: var(--calc-muted);
-    font-size: 11px;
+    font-size: 0.65rem;
     margin-top: 7px;
   }
 
   .offer-card {
-    background: linear-gradient(135deg, #17283a, #19212b);
-    border-color: rgba(56,165,255,0.3);
+    background: linear-gradient(135deg, #1a2530, #1e2933);
+    border-color: rgba(52,152,219,0.3);
     grid-column: span 2;
   }
 
   .offer-card .result-value {
-    font-size: 30px;
+    font-size: 1.5rem;
     color: var(--calc-blue);
   }
 
@@ -699,6 +729,18 @@
 
   .offer-card .result-description {
     color: #9aafc3;
+  }
+
+  .editable-result-value {
+    cursor: text;
+    border-bottom: 1px dashed var(--calc-blue);
+    padding: 0 4px;
+    display: inline-block;
+  }
+
+  .editable-result-value:focus {
+    outline: 2px solid var(--calc-blue);
+    outline-offset: 2px;
   }
 
   .calculation-note {
@@ -896,7 +938,18 @@
     <button data-view="insights">📈 Insights</button>
   </div>
 
-  <div id="inventory-view">
+  <!-- ============================================
+     INVENTORY VIEW - Item Management Section
+     ============================================
+     This section displays and manages all inventory items:
+     - View all items in a table
+     - Add new items with auto-calculated fields
+     - Edit item details (cost, price, dates)
+     - Delete items with undo capability
+     - Search and filter items
+     - KPI cards showing projected metrics
+     ============================================ -->
+<div id="inventory-view">
   
   <!-- Projected Performance (6 Columns) -->
   <div>
@@ -1258,7 +1311,18 @@
   <!-- /inventory-view -->
 
   <!-- Expenses View -->
-  <div id="expenses-view" style="display:none;">
+  <!-- ============================================
+     EXPENSES VIEW - Expense Tracking Section
+     ============================================
+     This section handles all expense operations:
+     - View all expenses in a table
+     - Add new expenses (business/personal)
+     - Filter by type, date range, search
+     - Export expenses to CSV
+     - Summary cards with monthly/YTD totals
+     - Expense charts (trend, source, type)
+     ============================================ -->
+<div id="expenses-view" style="display:none;">
 
     <!-- Monthly Summary -->
     <div class="summary-grid" style="margin-bottom: 20px;">
@@ -1383,7 +1447,18 @@
   <!-- /expenses-view -->
 
   <!-- Calculator View -->
-  <div id="calculator-view" style="display:none;">
+  <!-- ============================================
+     CALCULATOR VIEW - Buying Calculator Section
+     ============================================
+     This section helps determine optimal purchase prices:
+     - Input expected resale price
+     - Input shipping costs
+     - Set target profit margin via slider
+     - Auto-calculate max buy price
+     - Show expected profit and ROI
+     - Edit max seller offer to recalculate all values
+     ============================================ -->
+<div id="calculator-view" style="display:none;">
     <div class="calculator-header">
       <div>
         <div class="calculator-title">Buying Calculator</div>
@@ -1415,10 +1490,10 @@
       <div class="input-group">
         <div class="slider-heading">
           <label for="calc-margin" style="margin:0;">Target Profit Margin</label>
-          <span class="slider-value" id="calc-margin-value">20%</span>
+          <span class="slider-value display-value" id="calc-margin-value">20%</span>
         </div>
 
-        <input type="range" id="calc-margin" min="0" max="100" value="20" step="1">
+        <input type="range" id="calc-margin" min="0" max="100" value="20" step="0.1">
 
         <div class="slider-labels">
           <span>0%</span>
@@ -1457,9 +1532,9 @@
 
       <div class="result-card offer-card" style="--result-accent:var(--calc-blue)">
         <div class="result-label">Maximum Seller Offer</div>
-        <div class="result-value" id="calc-max-offer">£0.00</div>
+        <div class="result-value" id="calc-max-offer" contenteditable="true" spellcheck="false">£0.00</div>
         <div class="result-description">
-          Maximum amount you can pay while achieving your target margin
+          Edit to recalculate all values
         </div>
       </div>
 
@@ -1484,7 +1559,17 @@
   </div>
   <!-- /calculator-view -->
 
-  <!-- Insights View -->
+  <!-- ============================================
+     INSIGHTS VIEW - Analytics & Recommendations Section
+     ============================================
+     This section provides AI-powered recommendations:
+     - View recommended buy/sell prices
+     - See expected days to sell
+     - View average ROI
+     - Check confidence level of recommendations
+     - View market trends
+     - Filter by category, confidence, search
+     ============================================ -->
   <div id="insights-view" style="display:none;">
 
     <div class="expense-filters">
@@ -1707,15 +1792,19 @@ async function saveExpenseEdit(id, tr){
 function setupCalculator(){
   const resaleInput = document.getElementById('calc-resale-price');
   const shippingInput = document.getElementById('calc-shipping');
-  const marginSlider = document.getElementById('calc-margin');
-  const marginDisplay = document.getElementById('calc-margin-value');
+  const marginInput = document.getElementById('calc-margin');
+  const maxOfferEl = document.getElementById('calc-max-offer');
+
+  // Track whether calculation should update max offer display or use user-edited value
+  let isMaxOfferEdited = false;
 
   function updateCalculator(){
     const resale = parseFloat(resaleInput.value) || 0;
     const shipping = parseFloat(shippingInput.value) || 0;
-    const margin = parseFloat(marginSlider.value);
+    const margin = parseFloat(marginInput.value) || 0;
 
-    marginDisplay.textContent = margin + '%';
+    // Update the slider value display
+    document.getElementById('calc-margin-value').textContent = margin.toFixed(1) + '%';
 
     // Selling fees: fixed £0.70 + divisor 1.04
     // Net resale = (Resale Price - 0.70) / 1.04
@@ -1728,20 +1817,54 @@ function setupCalculator(){
     // Maximum offer = Net resale - Target profit - Shipping
     const maxOffer = netResale - targetProfit - shipping;
 
+    // Update all result displays
     document.getElementById('calc-net-proceeds').textContent = '£' + netResale.toLocaleString('en-GB', {minimumFractionDigits:2});
     document.getElementById('calc-target-profit').textContent = '£' + targetProfit.toLocaleString('en-GB', {minimumFractionDigits:2});
     document.getElementById('calc-shipping-result').textContent = '£' + shipping.toLocaleString('en-GB', {minimumFractionDigits:2});
-    document.getElementById('calc-max-offer').textContent = '£' + maxOffer.toLocaleString('en-GB', {minimumFractionDigits:2});
     document.getElementById('calc-selling-fees').textContent = '£' + sellingFees.toLocaleString('en-GB', {minimumFractionDigits:2});
 
+    // Only update max offer if user hasn't manually edited it recently
+    if (!isMaxOfferEdited) {
+      maxOfferEl.textContent = '£' + maxOffer.toLocaleString('en-GB', {minimumFractionDigits:2});
+    }
+
     // Visually distinguish a negative maximum offer
-    const offerEl = document.getElementById('calc-max-offer');
-    offerEl.style.color = maxOffer < 0 ? '#ef6262' : 'var(--calc-blue)';
+    maxOfferEl.style.color = maxOffer < 0 ? '#ef6262' : 'var(--calc-blue)';
   }
 
+  // When any input changes, recalculate
   resaleInput.addEventListener('input', updateCalculator);
   shippingInput.addEventListener('input', updateCalculator);
-  marginSlider.addEventListener('input', updateCalculator);
+  marginInput.addEventListener('input', updateCalculator);
+
+  // When max offer is edited by user, recalculate margin and target profit
+  maxOfferEl.addEventListener('focus', () => { isMaxOfferEdited = true; });
+  
+  maxOfferEl.addEventListener('blur', () => {
+    const resale = parseFloat(resaleInput.value) || 0;
+    const shipping = parseFloat(shippingInput.value) || 0;
+    const netResale = (resale - 0.70) / 1.04;
+
+    // Parse the user-edited max offer value
+    const userMaxOffer = parseFloat(maxOfferEl.textContent.replace('£', '').replace(/,/g, '')) || 0;
+
+    // Recalculate: maxOffer = netResale - targetProfit - shipping
+    // targetProfit = resale * (margin / 100)
+    // So: margin = (netResale - shipping - maxOffer) / resale * 100
+
+    const targetProfit = netResale - shipping - userMaxOffer;
+    const margin = resale > 0 ? (targetProfit / resale) * 100 : 0;
+
+    if (margin >= 0 && margin <= 100) {
+      marginInput.value = margin.toFixed(1);
+    } else {
+      // If margin is out of range, clamp it
+      marginInput.value = margin < 0 ? '0' : '100';
+    }
+
+    isMaxOfferEdited = false;
+    updateCalculator(); // Recalculate with clamped margin
+  });
 
   // Initialize display
   updateCalculator();
@@ -2697,7 +2820,12 @@ async function saveAllItems() {
 
 </script>
 
-<script src="{{ url_for('static', filename='app.js') }}?v=4"></script>
+<!-- ============================================
+     END OF STEELBYTE INVENTORY TRACKER
+     ============================================
+     This file contains all the HTML, CSS, and JavaScript
+     for the SteelByte Inventory application.
+     ============================================ -->
 
 </body>
 </html>
