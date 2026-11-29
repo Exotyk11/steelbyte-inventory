@@ -285,55 +285,23 @@ function renderAgeingBanner(allItems){
   `;
 }
 
-// What: Shows count of items by status (Planned, Arriving, Listed, Sold)
-// Why: Quick visual overview of inventory status distribution
-// How: Counts items by status and updates KPI cards
-function renderStatusSummary(allItems){
+// What: Updates status counts in the filter dropdown
+function updateStatusCounts(allItems){
   const planned = allItems.filter(i => calcStatus(i) === 'PLANNED').length;
   const arriving = allItems.filter(i => calcStatus(i) === 'ARRIVING').length;
   const listed = allItems.filter(i => calcStatus(i) === 'LISTED').length;
   const sold = allItems.filter(i => calcStatus(i) === 'SOLD').length;
   const total = allItems.length;
 
-  const cards = [
-    {id: 'status-count-planned', val: planned},
-    {id: 'status-count-arriving', val: arriving},
-    {id: 'status-count-listed', val: listed},
-    {id: 'status-count-sold', val: sold},
-    {id: 'status-count-all', val: total}
-  ];
-
-  cards.forEach(c => {
-    const el = document.getElementById(c.id);
-    if(el) el.textContent = `(${c.val})`;
-  });
-}
-
-// What: Handles status filter button clicks
-// How: Updates the filter state and triggers a render
-function initStatusFilterButtons(){
-  const btns = document.querySelectorAll('.status-filter-btn');
   const dropdown = document.getElementById('filter-status');
-  
-  btns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      btns.forEach(b => {
-        const status = b.dataset.status;
-        if(status === filterStatus){
-          b.classList.add('active');
-        } else {
-          b.classList.remove('active');
-        }
-      });
-      btn.classList.add('active');
-      filterStatus = btn.dataset.status;
-      
-      // Sync dropdown
-      if(dropdown) dropdown.value = filterStatus;
-      
-      render();
-    });
-  });
+  if(dropdown){
+    const options = dropdown.options;
+    options[0].text = `All Statuses (${total})`;
+    options[1].text = `Planned (${planned})`;
+    options[2].text = `Arriving (${arriving})`;
+    options[3].text = `Listed (${listed})`;
+    options[4].text = `Sold (${sold})`;
+  }
 }
 
 function rowHtml(item, isNew){
@@ -547,7 +515,7 @@ async function exportFilteredItems() {
 function render(){
   const tbody = document.getElementById('gridBody');
   renderTicker(items);
-  renderStatusSummary(items);
+  updateStatusCounts(items);
   if(!tbody) return;
   renderAgeingBanner(items);
 
@@ -790,18 +758,9 @@ function initEventListeners() {
 
   // Filter event handlers for advanced search
   const filterStatusEl = document.getElementById('filter-status');
-  const statusButtons = document.querySelectorAll('.status-filter-btn');
   if (filterStatusEl) {
     filterStatusEl.addEventListener('change', (e) => {
       filterStatus = e.target.value;
-      // Sync buttons
-      statusButtons.forEach(btn => {
-        if(btn.dataset.status === filterStatus){
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-        }
-      });
       render();
     });
   }
@@ -1272,7 +1231,6 @@ async function startApp(){
   // cells will briefly show blank because FEE_RULES is null.
   await loadFeeRules();
   initEventListeners();
-  initStatusFilterButtons();
   loadItems();
 }
 

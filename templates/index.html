@@ -1044,15 +1044,6 @@
     </div>
   </div>
 
-  <!-- Status Filter Bar (Minimalist) -->
-  <div class="tabs" style="margin-top: 16px;">
-    <button class="tab status-filter-btn active" data-status="ALL">All <span id="status-count-all">(0)</span></button>
-    <button class="tab status-filter-btn" data-status="PLANNED">Planned <span id="status-count-planned">(0)</span></button>
-    <button class="tab status-filter-btn" data-status="ARRIVING">Arriving <span id="status-count-arriving">(0)</span></button>
-    <button class="tab status-filter-btn" data-status="LISTED">Listed <span id="status-count-listed">(0)</span></button>
-    <button class="tab status-filter-btn" data-status="SOLD">Sold <span id="status-count-sold">(0)</span></button>
-  </div>
-
   <!-- Charts Container -->
   <div class="charts-grid">
     <div class="chart-box">
@@ -1088,11 +1079,11 @@
       title="Filter by status"
       aria-label="Filter by status"
     >
-      <option value="ALL">All Statuses</option>
-      <option value="PLANNED">Planned</option>
-      <option value="ARRIVING">Arriving</option>
-      <option value="LISTED">Listed</option>
-      <option value="SOLD">Sold</option>
+      <option value="ALL">All Statuses (0)</option>
+      <option value="PLANNED">Planned (0)</option>
+      <option value="ARRIVING">Arriving (0)</option>
+      <option value="LISTED">Listed (0)</option>
+      <option value="SOLD">Sold (0)</option>
     </select>
 
     <select
