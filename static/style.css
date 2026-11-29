@@ -71,6 +71,10 @@ th[data-sort]:hover {
   padding:7px 12px; border-radius:4px; cursor:pointer; color:var(--text-dim); border:none; background:transparent;
 }
 .tab.active{background:var(--panel-alt); color:var(--text);}
+.tab.status-filter-btn.active[data-status="PLANNED"]{border-top:2px solid #4c1d95; color:#c4b5fd;}
+.tab.status-filter-btn.active[data-status="ARRIVING"]{border-top:2px solid #78350f; color:#facc15;}
+.tab.status-filter-btn.active[data-status="LISTED"]{border-top:2px solid #1e3a8a; color:#60a5fa;}
+.tab.status-filter-btn.active[data-status="SOLD"]{border-top:2px solid #1a5f3d; color:#4ade80;}
 .search{
   background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); color:var(--text);
   font-family:var(--body); font-size:13px; padding:9px 12px; min-width:200px;
@@ -115,10 +119,10 @@ td.action-cells{ min-width:100px; }
 .computed.dim{ color:var(--text-faint); }
 
 .status-chip{ font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:3px 6px; border-radius:16px; display:inline-block; text-align:center; margin:4px; }
-.status-SOLD{background:#1a5f3d; color:#4ade80;} /* green */
-.status-LISTED{background:#1e3a8a; color:#60a5fa;} /* dark blue */
-.status-ARRIVING{background:#78350f; color:#facc15;} /* dark yellow/amber */
-.status-PLANNED{background:#4c1d95; color:#c4b5fd;} /* purple */
+.status-SOLD{background:#01490d; color:#ffffff;} /* green */
+.status-LISTED{background:#054b8d; color:#ffffff;} /* dark blue */
+.status-ARRIVING{background:#814f02; color:#ffffff;} /* dark yellow/amber */
+.status-PLANNED{background:#2c016e; color:#ffffff;} /* purple */
 
 td.action-cells{ min-width:100px; text-align:center; }
 .icon-btn{ background:none; border:none; color:var(--text-faint); cursor:pointer; padding:6px 8px; font-size:14px; line-height:1; display:inline-block; }

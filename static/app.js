@@ -296,19 +296,43 @@ function renderStatusSummary(allItems){
   const total = allItems.length;
 
   const cards = [
-    {id: 'kpi-status-planned', val: planned, color: '#c4b5fd'},
-    {id: 'kpi-status-arriving', val: arriving, color: '#facc15'},
-    {id: 'kpi-status-listed', val: listed, color: '#60a5fa'},
-    {id: 'kpi-status-sold', val: sold, color: '#4ade80'},
-    {id: 'kpi-status-total', val: total, color: 'var(--text)'}
+    {id: 'status-count-planned', val: planned},
+    {id: 'status-count-arriving', val: arriving},
+    {id: 'status-count-listed', val: listed},
+    {id: 'status-count-sold', val: sold},
+    {id: 'status-count-all', val: total}
   ];
 
   cards.forEach(c => {
     const el = document.getElementById(c.id);
-    if(el){
-      el.textContent = c.val;
-      el.style.color = c.color;
-    }
+    if(el) el.textContent = `(${c.val})`;
+  });
+}
+
+// What: Handles status filter button clicks
+// How: Updates the filter state and triggers a render
+function initStatusFilterButtons(){
+  const btns = document.querySelectorAll('.status-filter-btn');
+  const dropdown = document.getElementById('filter-status');
+  
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => {
+        const status = b.dataset.status;
+        if(status === filterStatus){
+          b.classList.add('active');
+        } else {
+          b.classList.remove('active');
+        }
+      });
+      btn.classList.add('active');
+      filterStatus = btn.dataset.status;
+      
+      // Sync dropdown
+      if(dropdown) dropdown.value = filterStatus;
+      
+      render();
+    });
   });
 }
 
@@ -766,9 +790,18 @@ function initEventListeners() {
 
   // Filter event handlers for advanced search
   const filterStatusEl = document.getElementById('filter-status');
+  const statusButtons = document.querySelectorAll('.status-filter-btn');
   if (filterStatusEl) {
     filterStatusEl.addEventListener('change', (e) => {
       filterStatus = e.target.value;
+      // Sync buttons
+      statusButtons.forEach(btn => {
+        if(btn.dataset.status === filterStatus){
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
       render();
     });
   }
@@ -1239,6 +1272,7 @@ async function startApp(){
   // cells will briefly show blank because FEE_RULES is null.
   await loadFeeRules();
   initEventListeners();
+  initStatusFilterButtons();
   loadItems();
 }
 
