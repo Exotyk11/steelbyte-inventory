@@ -285,6 +285,33 @@ function renderAgeingBanner(allItems){
   `;
 }
 
+// What: Shows count of items by status (Planned, Arriving, Listed, Sold)
+// Why: Quick visual overview of inventory status distribution
+// How: Counts items by status and updates KPI cards
+function renderStatusSummary(allItems){
+  const planned = allItems.filter(i => calcStatus(i) === 'PLANNED').length;
+  const arriving = allItems.filter(i => calcStatus(i) === 'ARRIVING').length;
+  const listed = allItems.filter(i => calcStatus(i) === 'LISTED').length;
+  const sold = allItems.filter(i => calcStatus(i) === 'SOLD').length;
+  const total = allItems.length;
+
+  const cards = [
+    {id: 'kpi-status-planned', val: planned, color: '#c4b5fd'},
+    {id: 'kpi-status-arriving', val: arriving, color: '#facc15'},
+    {id: 'kpi-status-listed', val: listed, color: '#60a5fa'},
+    {id: 'kpi-status-sold', val: sold, color: '#4ade80'},
+    {id: 'kpi-status-total', val: total, color: 'var(--text)'}
+  ];
+
+  cards.forEach(c => {
+    const el = document.getElementById(c.id);
+    if(el){
+      el.textContent = c.val;
+      el.style.color = c.color;
+    }
+  });
+}
+
 function rowHtml(item, isNew){
   const c = computeAll(item);
   const profitCls = c.profit===null ? 'dim' : (c.profit>=0?'pos':'neg');
@@ -496,6 +523,7 @@ async function exportFilteredItems() {
 function render(){
   const tbody = document.getElementById('gridBody');
   renderTicker(items);
+  renderStatusSummary(items);
   if(!tbody) return;
   renderAgeingBanner(items);
 
