@@ -296,18 +296,21 @@ return `
   <tr data-id="${idAttr}" class="${isNew ? 'new-row' : ''}">
     <td class="name-cell" data-label="Item"><input class="cell-input" data-field="name" value="${item.name ? escapeAttr(item.name) : ''}" placeholder="${isNew ? 'New item…' : ''}"></td>
     <td class="category-cell" data-label="Category"><input class="cell-input" data-field="category" value="${escapeAttr(displayCategory)}" placeholder="Category"></td>
-    <td data-label="Status"><span class="status-chip ${statusClass(c.status)}">${c.status}</span></td>
-    <td data-label="Cost"><input class="cell-input mono" type="number" step="0.01" data-field="cost" value="${item.cost ?? ''}" placeholder="0.00"></td>
-    <td data-label="Listing"><input class="cell-input mono" type="number" step="0.01" data-field="list_price" value="${item.list_price ?? ''}" placeholder="0.00"></td>
-    <td data-label="Fee"><div class="computed dim">${c.fee===null?'—':fmtMoney(c.fee)}</div></td>
-    <td data-label="Sale Rev"><div class="computed">${c.saleRev===null?'—':fmtMoney(c.saleRev)}</div></td>
-    <td data-label="Profit"><div class="computed ${profitCls}">${c.profit===null?'—':fmtMoney(c.profit)}</div></td>
-    <td data-label="ROI"><div class="computed ${roiCls}">${c.roi===null?'—':fmtPct(c.roi)}</div></td>
-    <td data-label="Bought"><input class="cell-input mono" type="date" data-field="bought_date" value="${item.bought_date || ''}"></td>
-    <td data-label="Listed"><input class="cell-input mono" type="date" data-field="list_date" value="${item.list_date || ''}"></td>
-    <td data-label="Sold"><input class="cell-input mono" type="date" data-field="sale_date" value="${item.sale_date || ''}"></td>
-    <td data-label="Days"><div class="computed">${c.days===null?'—':c.days}</div></td>
-    <td class="delete-cell">${isNew ? '' : '<button class="icon-btn delete-btn" title="Delete row">✕</button>'}</td>
+    <td class="status-cell" data-label="Status"><span class="status-chip ${statusClass(c.status)}">${c.status}</span></td>
+    <td class="cost-cell" data-label="Cost"><input class="cell-input mono" type="number" step="0.01" data-field="cost" value="${item.cost ?? ''}" placeholder="0.00"></td>
+    <td class="listing-cell" data-label="Listing"><input class="cell-input mono" type="number" step="0.01" data-field="list_price" value="${item.list_price ?? ''}" placeholder="0.00"></td>
+    <td class="fee-cell" data-label="Fee"><div class="computed dim">${c.fee===null?'—':fmtMoney(c.fee)}</div></td>
+    <td class="sale-rev-cell" data-label="Sale Rev"><div class="computed">${c.saleRev===null?'—':fmtMoney(c.saleRev)}</div></td>
+    <td class="profit-cell" data-label="Profit"><div class="computed ${profitCls}">${c.profit===null?'—':fmtMoney(c.profit)}</div></td>
+    <td class="roi-cell" data-label="ROI"><div class="computed ${roiCls}">${c.roi===null?'—':fmtPct(c.roi)}</div></td>
+    <td class="bought-cell" data-label="Bought"><input class="cell-input mono" type="date" data-field="bought_date" value="${item.bought_date || ''}"></td>
+    <td class="listed-cell" data-label="Listed"><input class="cell-input mono" type="date" data-field="list_date" value="${item.list_date || ''}"></td>
+    <td class="sold-cell" data-label="Sold"><input class="cell-input mono" type="date" data-field="sale_date" value="${item.sale_date || ''}"></td>
+    <td class="days-cell" data-label="Days"><div class="computed">${c.days===null?'—':c.days}</div></td>
+    <td class="action-cells" data-label="Actions">
+      <span class="delete-cell">${isNew ? '' : '<button class="icon-btn delete-btn" title="Delete row">✕</button>'}</span>
+      <span class="duplicate-cell">${isNew ? '' : '<button class="icon-btn duplicate-btn" title="Duplicate row">⧉</button>'}</span>
+    </td>
   </tr>`;
 }
 
@@ -614,6 +617,42 @@ function attachRowHandlers(){
         if(e.key === 'Enter'){ e.preventDefault(); input.blur(); }
       });
     });
+    
+    // Duplicate button handler
+    const dupBtn = tr.querySelector('.duplicate-btn');
+    if(dupBtn){
+      dupBtn.addEventListener('click', async () => {
+        const id = tr.dataset.id;
+        const item = items.find(i => String(i.id) === String(id));
+        
+        if (!item) return;
+        
+        // Create a copy without the ID (to create a new item)
+        const newItem = {
+          ...item,
+          id: null, // Remove ID so it creates a new record
+        };
+        
+        try {
+          const res = await fetch('/api/items', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(newItem)
+          });
+          
+          const created = await res.json();
+          items.push(created);
+          render();
+          
+          if (typeof fetchFinancials === 'function') fetchFinancials();
+          showToast('Item duplicated successfully', 'success');
+        } catch (err) {
+          console.error('Failed to duplicate item:', err);
+          showToast('Failed to duplicate item', 'error');
+        }
+      });
+    }
+    
     const delBtn = tr.querySelector('.delete-btn');
     if(delBtn){
       delBtn.addEventListener('click', async () => {

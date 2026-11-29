@@ -78,54 +78,52 @@ th[data-sort]:hover {
 .search::placeholder{color:var(--text-faint);}
 .search:focus, .tab:focus{outline:2px solid var(--teal); outline-offset:2px;}
 
-.grid-wrap{
-  border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; background:var(--panel);
-}
-table.grid{ border-collapse:collapse; width:100%; min-width:1250px; }
-table.grid thead th{
-  font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint);
-  text-align:left; padding:10px 10px; border-bottom:1px solid var(--border); white-space:nowrap;
-  position:sticky; top:0; background:var(--panel);
-}
-table.grid tbody td{
-  border-bottom:1px solid var(--border-soft); padding:0; vertical-align:middle;
-}
+.grid-wrap{ border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; background:var(--panel); }
+table.grid{ border-collapse:collapse; width:100%; min-width:1400px; }
+table.grid thead th{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); white-space:nowrap; position:sticky; top:0; background:var(--panel); }
+table.grid tbody td{ border-bottom:1px solid var(--border-soft); padding:0; vertical-align:middle; }
 table.grid tbody tr:hover{ background:var(--panel-alt); }
 table.grid tbody tr.new-row{ opacity:.6; }
 table.grid tbody tr.new-row:focus-within{ opacity:1; }
 
-.cell-input{
-  width:100%; background:transparent; border:none; color:var(--text); font-family:var(--body);
-  font-size:13px; padding:10px 10px; min-width:70px;
-}
-.cell-input.mono{ font-family:var(--mono); }
-.cell-input:focus{
-  outline:2px solid var(--teal); outline-offset:-2px; background:var(--panel-alt); border-radius:4px;
-}
-.cell-input::placeholder{ color:var(--text-faint); }
-.cell-input[type="number"]{ width:90px; }
-.cell-input[type="date"]{ width:130px; }
-td.name-cell .cell-input{ min-width:160px; font-weight:600; }
+/* Cell width overrides */
+td.name-cell{ min-width:180px; }
+td.category-cell{ min-width:120px; }
+td.status-cell{ min-width:90px; }
+td.cost-cell{ min-width:80px; }
+td.listing-cell{ min-width:80px; }
+td.fee-cell{ min-width:80px; }
+td.sale-rev-cell{ min-width:80px; }
+td.profit-cell{ min-width:80px; }
+td.roi-cell{ min-width:80px; }
+td.bought-cell{ min-width:100px; }
+td.listed-cell{ min-width:100px; }
+td.sold-cell{ min-width:100px; }
+td.days-cell{ min-width:70px; }
+td.action-cells{ min-width:100px; }
 
-.computed{
-  font-family:var(--mono); font-size:13px; padding:10px 10px; color:var(--text-dim);
-}
+.cell-input{ width:100%; background:transparent; border:none; color:var(--text); font-family:var(--body); font-size:13px; padding:8px 6px; min-width:70px; }
+.cell-input.mono{ font-family:var(--mono); }
+.cell-input:focus{ outline:2px solid var(--teal); outline-offset:-2px; background:var(--panel-alt); border-radius:4px; }
+.cell-input::placeholder{ color:var(--text-faint); }
+.cell-input[type="number"]{ width:80px; }
+.cell-input[type="date"]{ width:100px; }
+
+.computed{ font-family:var(--mono); font-size:13px; padding:8px 6px; color:var(--text-dim); }
 .computed.pos{ color:var(--teal); }
 .computed.neg{ color:var(--rose); }
 .computed.dim{ color:var(--text-faint); }
 
-.status-chip{
-  font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase;
-  padding:4px 8px; border-radius:20px; display:inline-block; text-align:center; margin:10px;
-}
-.status-PLANNED{background:var(--violet-dim); color:var(--violet);}
-.status-ARRIVING{background:var(--amber-dim); color:var(--amber);}
-.status-LISTED{background:var(--blue-dim); color:var(--blue);}
-.status-SOLD{background:var(--teal-dim); color:var(--teal);}
+.status-chip{ font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:3px 6px; border-radius:16px; display:inline-block; text-align:center; margin:4px; }
+.status-SOLD{background:#1a5f3d; color:#4ade80;} /* green */
+.status-LISTED{background:#1e3a8a; color:#60a5fa;} /* dark blue */
+.status-ARRIVING{background:#78350f; color:#facc15;} /* dark yellow/amber */
+.status-PLANNED{background:#4c1d95; color:#c4b5fd;} /* purple */
 
-.delete-cell{ text-align:center; }
-.icon-btn{background:none; border:none; color:var(--text-faint); cursor:pointer; padding:6px 10px; font-size:14px; line-height:1;}
-.icon-btn:hover{color:var(--rose);}
+td.action-cells{ min-width:100px; text-align:center; }
+.icon-btn{ background:none; border:none; color:var(--text-faint); cursor:pointer; padding:6px 8px; font-size:14px; line-height:1; display:inline-block; }
+.icon-btn:hover{ color:var(--rose); }
+.icon-btn.duplicate-btn:hover{ color:var(--teal); }
 
 .foot-note{text-align:center; font-family:var(--mono); font-size:11px; color:var(--text-faint); margin-top:18px;}
 
