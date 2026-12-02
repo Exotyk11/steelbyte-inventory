@@ -999,7 +999,7 @@
         <h2 id="kpi-inventory-cost">£0.00</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #3498db;">
-        <span>Total Business Assets</span>
+        <span>Total Assets</span>
         <h2 id="kpi-total-assets">£0.00</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #9b59b6;">
@@ -1007,11 +1007,11 @@
         <h2 id="kpi-cash-utilisation">0%</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #1abc9c;">
-        <span>ROI on Deployed Capital</span>
+        <span>ROI Deployed</span>
         <h2 id="kpi-roi-deployed">0%</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #ff9f40;">
-        <span>Capital Tied Up</span>
+        <span>Capital Tied</span>
         <h2 id="kpi-capital">£0.00</h2>
       </div>
     </div>
@@ -1038,11 +1038,11 @@
         <h2 id="kpi-roi">0%</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #ff9f40;">
-        <span>Avg Days to Sell</span>
+        <span>Avg Days</span>
         <h2 id="kpi-days">0</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #e74c3c;">
-        <span>Avg Profit / Sale</span>
+        <span>Avg Profit</span>
         <h2 id="kpi-avg-profit">£0.00</h2>
       </div>
     </div>
@@ -1329,7 +1329,7 @@
 <div id="expenses-view" style="display:none;">
 
     <!-- Monthly Summary -->
-    <div class="summary-grid" style="margin-bottom: 20px;">
+    <div class="summary-grid" style="margin-bottom: 16px; grid-template-columns: repeat(4, 1fr);">
       <div class="summary-card">
         <h4>Current Month</h4>
         <div class="value" id="summary-current-month">-</div>
@@ -1343,22 +1343,22 @@
         <div class="value" id="summary-expense-count">0</div>
       </div>
       <div class="summary-card">
-        <h4>Average Expense</h4>
+        <h4>Avg Expense</h4>
         <div class="value" id="summary-avg-expense">-</div>
       </div>
     </div>
 
-    <div class="kpi-row-6" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="kpi-row-6" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 16px;">
       <div class="kpi-card" style="border-top: 3px solid #3498db;">
-        <span>Business Expenses</span>
+        <span>Business</span>
         <h2 id="kpi-business-expenses">£0.00</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #e67e22;">
-        <span>Personal Expenses</span>
+        <span>Personal</span>
         <h2 id="kpi-personal-expenses">£0.00</h2>
       </div>
       <div class="kpi-card" style="border-top: 3px solid #9b59b6;">
-        <span>Total Expenses</span>
+        <span>Total</span>
         <h2 id="kpi-total-expenses">£0.00</h2>
       </div>
     </div>
@@ -1433,13 +1433,12 @@
       <table id="expensesTable">
         <thead>
         <tr>
-          <th style="width: 40px;"><input type="checkbox" id="expense-select-all"></th>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Source</th>
-          <th>Cost</th>
-          <th>Date</th>
-          <th>Note</th>
+          <th style="min-width: 150px;">Name</th>
+          <th style="width: 100px;">Type</th>
+          <th style="min-width: 120px;">Source</th>
+          <th style="width: 90px;">Cost</th>
+          <th style="width: 110px;">Date</th>
+          <th style="min-width: 120px;">Note</th>
           <th></th>
         </tr>
       </thead>
@@ -1661,7 +1660,6 @@ function setupViewSwitch(){
 }
 
 let allExpenses = []; // cache of everything loaded, so filters don't need a refetch
-let editingExpenseId = null;
 
 async function loadExpenses(){
   try {
@@ -1705,88 +1703,69 @@ function renderExpenses(expenses){
 
   expenses.forEach(exp => {
     const tr = document.createElement('tr');
+    tr.dataset.id = exp.id;
 
-    if (editingExpenseId === exp.id){
-      tr.innerHTML = `
-        <td data-label="Name"><input type="text" class="edit-name" value="${expEscapeHtml(exp.name)}"></td>
-        <td data-label="Type">
-          <select class="edit-type">
-            <option value="business" ${exp.expense_type==='business'?'selected':''}>Business</option>
-            <option value="personal" ${exp.expense_type==='personal'?'selected':''}>Personal</option>
-          </select>
-        </td>
-        <td data-label="Source"><input type="text" class="edit-source" list="sourceOptions" value="${expEscapeHtml(exp.source || '')}"></td>
-        <td data-label="Cost"><input type="number" step="0.01" class="edit-cost" value="${exp.cost ?? ''}"></td>
-        <td data-label="Date"><input type="date" class="edit-date" value="${expEscapeHtml(exp.purchase_date || '')}"></td>
-        <td data-label="Note"><input type="text" class="edit-note" value="${expEscapeHtml(exp.note || '')}"></td>
-        <td>
-          <button class="expense-edit-btn save-expense-btn" data-id="${exp.id}" title="Save">💾</button>
-          <button class="expense-delete-btn cancel-expense-btn" title="Cancel">✕</button>
-        </td>
-      `;
-    } else {
-      tr.innerHTML = `
-        <td data-label="Name">${expEscapeHtml(exp.name)}</td>
-        <td data-label="Type"><span class="expense-tag ${exp.expense_type === 'personal' ? 'personal' : 'business'}">${exp.expense_type === 'personal' ? 'personal' : 'business'}</span></td>
-        <td data-label="Source">${expEscapeHtml(exp.source || '—')}</td>
-        <td data-label="Cost">£${(exp.cost || 0).toLocaleString('en-GB', {minimumFractionDigits:2})}</td>
-        <td data-label="Date">${expEscapeHtml(exp.purchase_date || '')}</td>
-        <td data-label="Note">${expEscapeHtml(exp.note || '')}</td>
-        <td>
-          <button class="expense-edit-btn edit-expense-btn" data-id="${exp.id}" title="Edit">✏️</button>
-          <button class="expense-delete-btn" data-id="${exp.id}" title="Delete">🗑️</button>
-        </td>
-      `;
-    }
+    tr.innerHTML = `
+      <td data-label="Name"><input class="cell-input" data-field="name" value="${expEscapeHtml(exp.name)}" placeholder="Name"></td>
+      <td data-label="Type"><input class="cell-input" data-field="type" value="${expEscapeHtml(exp.expense_type)}" placeholder="Type"></td>
+      <td data-label="Source"><input class="cell-input" data-field="source" list="sourceOptions" value="${expEscapeHtml(exp.source || '')}"></td>
+      <td data-label="Cost"><input class="cell-input mono" type="number" step="0.01" data-field="cost" value="${exp.cost ?? ''}"></td>
+      <td data-label="Date"><input class="cell-input mono" type="date" data-field="date" value="${expEscapeHtml(exp.purchase_date || '')}"></td>
+      <td data-label="Note"><input class="cell-input" data-field="note" value="${expEscapeHtml(exp.note || '')}"></td>
+      <td class="action-cells">
+        <button class="icon-btn expense-delete-btn" data-id="${exp.id}" title="Delete">✕</button>
+      </td>
+    `;
+
     tbody.appendChild(tr);
   });
 
-  tbody.querySelectorAll('.edit-expense-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      editingExpenseId = parseInt(btn.dataset.id, 10);
-      applyExpenseFilters();
+  // Set up event listeners for delete buttons
+  tbody.querySelectorAll('.expense-delete-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const expense = allExpenses.find(e => String(e.id) === String(id));
+      
+      // Store for undo
+      if (expense) {
+        lastDeletedExpense = expense;
+        showUndoBar({name: expense.name, id: expense.id, type: 'expense'});
+      }
+      
+      try {
+        await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+        allExpenses = allExpenses.filter(e => String(e.id) !== String(id));
+        renderExpenses(allExpenses);
+        await fetchFinancials();
+      } catch (err) {
+        console.error('Failed to delete expense:', err);
+        showToast('Failed to delete expense', 'error');
+      }
     });
   });
-  tbody.querySelectorAll('.cancel-expense-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      editingExpenseId = null;
-      applyExpenseFilters();
-    });
-  });
-  tbody.querySelectorAll('.save-expense-btn').forEach(btn => {
-    btn.addEventListener('click', () => saveExpenseEdit(btn.dataset.id, btn.closest('tr')));
-  });
-  tbody.querySelectorAll('.expense-delete-btn[data-id]').forEach(btn => {
-    btn.addEventListener('click', () => deleteExpense(btn.dataset.id));
-  });
-}
 
-async function saveExpenseEdit(id, tr){
-  const name = tr.querySelector('.edit-name').value.trim();
-  const cost = parseFloat(tr.querySelector('.edit-cost').value);
-  const purchase_date = tr.querySelector('.edit-date').value;
-  const expense_type = tr.querySelector('.edit-type').value;
-  const source = tr.querySelector('.edit-source').value.trim();
-  const note = tr.querySelector('.edit-note').value.trim();
-  if (!name || !Number.isFinite(cost) || cost < 0 || !purchase_date) {
-    alert('Enter a valid expense name, non-negative cost and purchase date.');
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/expenses/${id}`, {
-      method: 'PATCH',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ name, cost, purchase_date, expense_type, source, note })
+  // Set up input change listeners for auto-save
+  tbody.querySelectorAll('.cell-input').forEach(input => {
+    input.addEventListener('change', async (e) => {
+      const tr = e.target.closest('tr');
+      const id = tr.dataset.id;
+      let field = e.target.dataset.field;
+      let value = e.target.value;
+      
+      if (field === 'cost') value = parseFloat(value) || 0;
+      if (field === 'type') field = 'expense_type';
+      
+      try {
+        await fetch(`/api/expenses/${id}`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({[field]: value})
+        });
+      } catch (err) {
+        console.error('Failed to update expense:', err);
+      }
     });
-    if (!res.ok) throw new Error('Save failed');
-    editingExpenseId = null;
-    await loadExpenses();
-    await fetchFinancials(); // cost may have changed -> free cash changed
-  } catch (err) {
-    console.error('Failed to save expense:', err);
-    alert('Could not save changes.');
-  }
+  });
 }
 
 // --- CALCULATOR LOGIC ---

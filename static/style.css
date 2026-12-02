@@ -115,7 +115,7 @@ body{
 .brand-title span{color:var(--teal);}
 
 /* ============================================
-   KPI CARDS - Improved with better spacing
+   KPI CARDS - Compact design
    ============================================ */
 .kpi-section-title{
   font-family:var(--disp);
@@ -128,7 +128,7 @@ body{
 
 .kpi-card{
   background:var(--bg-panel);
-  padding:var(--spacing-md);
+  padding:10px 8px;
   border-radius:var(--radius);
   box-sizing:border-box;
   border:1px solid var(--border);
@@ -150,17 +150,17 @@ body{
 }
 
 .kpi-card span{
-  font-size:0.68rem;
+  font-size:0.62rem;
   color:var(--text-dim);
   display:block;
   text-transform:uppercase;
   letter-spacing:0.03em;
-  margin-bottom:var(--spacing-xs);
+  margin-bottom:4px;
 }
 
 .kpi-card h2{
   margin:0;
-  font-size:1.1rem;
+  font-size:0.95rem;
   color:var(--text);
   font-family:var(--mono);
   white-space:nowrap;
@@ -177,10 +177,10 @@ body{
 .kpi-row-6{
   display:grid;
   grid-template-columns:repeat(6,1fr);
-  gap:var(--spacing-md);
+  gap:var(--spacing-sm);
   width:100%;
   box-sizing:border-box;
-  margin-bottom:var(--spacing-lg);
+  margin-bottom:var(--spacing-md);
 }
 
 .kpi-row-6 .kpi-card:nth-child(1)::before{--kpi-accent:var(--teal);}
@@ -424,6 +424,33 @@ td.action-cells{ min-width:100px; }
 
 .cell-input[type=\"date\"]{ width:100px; }
 
+/* Expense table specific styling */
+#expensesTable .action-cells {
+  min-width: 80px;
+  text-align: center;
+}
+
+#expensesTable .cell-input {
+  padding: var(--spacing-xs);
+  font-size: 0.85rem;
+}
+
+#expensesTable .cell-input.mono {
+  font-size: 0.85rem;
+}
+
+#expensesTable .cell-input[type=\"number\"] {
+  width: 80px;
+}
+
+#expensesTable .cell-input[type=\"date\"] {
+  width: 100px;
+}
+
+#expensesTable .icon-btn {
+  padding: 4px 6px;
+}
+
 .computed{
   font-family:var(--mono);
   font-size:0.85rem;
@@ -656,6 +683,11 @@ td.action-cells{ min-width:100px; text-align:center; }
 
 #expensesTable tr:last-child td{
   border-bottom:none;
+}
+
+#expensesTable .action-cells {
+  min-width: 80px;
+  text-align: center;
 }
 
 .expense-tag{
@@ -956,22 +988,22 @@ td.action-cells{ min-width:100px; text-align:center; }
 
 .summary-card{
   background:var(--bg-panel);
-  padding:var(--spacing-lg);
+  padding:10px 6px;
   border-radius:var(--radius);
   border:1px solid var(--border);
   text-align:center;
 }
 
 .summary-card h4{
-  margin:0 0 var(--spacing-xs) 0;
-  font-size:0.8rem;
+  margin:0 0 4px 0;
+  font-size:0.72rem;
   color:var(--text-faint);
   text-transform:uppercase;
   font-family:var(--mono);
 }
 
 .summary-card .value{
-  font-size:1.5rem;
+  font-size:1.1rem;
   font-weight:700;
   font-family:var(--disp);
   color:var(--text);
@@ -1010,11 +1042,13 @@ td.action-cells{ min-width:100px; text-align:center; }
   .expense-form input,.expense-form select{width:100%;}
   .expense-form button{width:100%;}
   .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .summary-card h4{font-size:0.68rem;}
+  .summary-card .value{font-size:0.95rem;}
 }
 
 @media (max-width:600px){
   .kpi-row-6{grid-template-columns:repeat(2,1fr);}
-  .kpi-card h2{font-size:0.95rem;}
+  .kpi-card h2{font-size:0.85rem;}
   .brand-title{font-size:1.5rem;}
   .backup-actions{grid-template-columns:repeat(1,1fr);}
   .chart-box{height:250px;}
