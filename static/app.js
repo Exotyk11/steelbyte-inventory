@@ -1110,7 +1110,9 @@ async function exportToExcel() {
       closeBackupModal();
       showToast('Inventory exported to Excel', 'success');
     } else {
-      showToast('Export failed', 'error');
+      // Try to get error details from response
+      const errorText = await res.text();
+      showToast('Export failed: ' + errorText, 'error');
     }
   } catch (err) {
     showToast('Network error during export', 'error');
@@ -1175,7 +1177,9 @@ async function exportData(format) {
       };
       showToast(messages[format] || 'Export completed', 'success');
     } else {
-      showToast('Export failed', 'error');
+      // Try to get error details from response
+      const errorText = await res.text();
+      showToast('Export failed: ' + errorText, 'error');
     }
   } catch (err) {
     console.error('Export error:', err);
@@ -1239,3 +1243,4 @@ if (document.readyState === 'loading') {
 } else {
   startApp();
 }
+

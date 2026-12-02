@@ -1364,6 +1364,9 @@ def backup_database():
 def export_data():
     from datetime import datetime
     import csv
+    from flask import send_file, Response
+    from openpyxl import Workbook
+    import io
     
     data = request.get_json() or {}
     export_format = data.get('format', 'excel')
@@ -1381,7 +1384,7 @@ def export_data():
         
         # Header row
         headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
-                   'Listed Date', 'Sold Date', 'Created At', 'Updated At']
+                   'Listed Date', 'Sold Date', 'Updated At']
         ws.append(headers)
         
         # Data rows
@@ -1395,8 +1398,8 @@ def export_data():
                 item['bought_date'] or '',
                 item['list_date'] or '',
                 item['sale_date'] or '',
-                item.get('created_at', ''),
-                item.get('updated_at', '')
+                
+                item['updated_at']
             ])
         
         wb.save(output)
@@ -1412,7 +1415,7 @@ def export_data():
         
         # Header row
         headers = ['ID', 'Name', 'Category', 'Cost', 'List Price', 'Bought Date', 
-                   'Listed Date', 'Sold Date', 'Created At', 'Updated At']
+                   'Listed Date', 'Sold Date', 'Updated At']
         writer.writerow(headers)
         
         # Data rows
@@ -1426,8 +1429,8 @@ def export_data():
                 item['bought_date'] or '',
                 item['list_date'] or '',
                 item['sale_date'] or '',
-                item.get('created_at', ''),
-                item.get('updated_at', '')
+                
+                item['updated_at']
             ])
         
         output.seek(0)
