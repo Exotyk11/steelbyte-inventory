@@ -34,8 +34,8 @@ function autoDetectCategory(name) {
 
   // 2. Motherboard
   const moboKeywords = [
-    'b350', 'b450', 'b550', 'b650', 'x370', 'x470', 'x570', 'x670',
-    'a320', 'a520', 'a620', 'h610', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z390',
+    'b350', 'b450', 'b550', 'b650', 'b850', 'b860', 'x370', 'x470', 'x570', 'x670', 'x870',
+    'a320', 'a520', 'a620', 'h610', 'h810', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z890', 'z390',
     'motherboard', 'mobo'
   ];
   if (moboKeywords.some(k => n.includes(k))) {
@@ -53,7 +53,7 @@ function autoDetectCategory(name) {
   }
 
   // 5. CPU
-  if (/\b(ryzen|intel|amd|threadripper|xeon|cpu)\b/.test(n) || /\bi[3579][ -]?\d{4,5}/.test(n)) {
+  if (/\b(ryzen|intel|amd|threadripper|xeon|cpu)\b/.test(n) || /\bi[3579][ -]?\d{4,5}/.test(n) || /\bcore\s+ultra\b/.test(n)) {
     return 'CPU';
   }
 
@@ -313,6 +313,7 @@ function rowHtml(item, isNew){
 
 return `
   <tr data-id="${idAttr}" class="${isNew ? 'new-row' : ''}">
+    <td class="select-cell" data-label="Select">${isNew ? '' : `<input type="checkbox" class="row-select" data-id="${idAttr}" title="Select row">`}</td>
     <td class="name-cell" data-label="Item"><input class="cell-input" data-field="name" value="${item.name ? escapeAttr(item.name) : ''}" placeholder="${isNew ? 'New item…' : ''}"></td>
     <td class="category-cell" data-label="Category"><input class="cell-input" data-field="category" value="${escapeAttr(displayCategory)}" placeholder="Category"></td>
     <td class="status-cell" data-label="Status"><span class="status-chip ${statusClass(c.status)}">${c.status}</span></td>
@@ -529,6 +530,8 @@ function render(){
 
   updateHeaderIcons();
   attachRowHandlers();
+  const selAll = document.getElementById('selectAll');
+  if (selAll) selAll.checked = false;
 }
 
 function getRowValues(tr){
@@ -695,6 +698,43 @@ function attachRowHandlers(){
       });
     }
   });
+}
+
+// What: Deletes all inventory rows ticked via the checkboxes in the grid.
+// Why: The header "Delete Selected" button previously called this function,
+//      but it never existed, so the button did nothing. Now wired to the
+//      existing /api/bulk_delete endpoint (which also writes a purchase
+//      reversal for bought-but-unsold items).
+// How: Collects the ids of checked .row-select boxes, asks for
+//      confirmation, POSTs them, removes the rows locally and re-renders.
+async function bulkDeleteSelected(){
+  const checked = [...document.querySelectorAll('.row-select:checked')];
+  if (checked.length === 0) {
+    showToast('No items selected', 'error');
+    return;
+  }
+  const ids = checked.map(cb => cb.dataset.id).filter(Boolean);
+  if (!confirm(`Delete ${ids.length} selected item${ids.length > 1 ? 's' : ''}? This cannot be undone.`)) return;
+  try {
+    const res = await fetch('/api/bulk_delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ item_ids: ids.map(Number) })
+    });
+    if (!res.ok) throw new Error('Bulk delete failed');
+    items = items.filter(i => !ids.includes(String(i.id)));
+    render();
+    if (typeof fetchFinancials === 'function') fetchFinancials();
+    showToast(`Deleted ${ids.length} item${ids.length > 1 ? 's' : ''}`, 'success');
+  } catch (err) {
+    console.error('Failed to bulk delete items:', err);
+    showToast('Failed to delete selected items', 'error');
+  }
+}
+
+// What: Ticks/unticks every visible row checkbox from the header checkbox.
+function toggleSelectAll(source){
+  document.querySelectorAll('.row-select').forEach(cb => { cb.checked = source.checked; });
 }
 
 function refreshRowComputedCells(tr, values){

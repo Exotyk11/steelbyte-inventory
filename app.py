@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, datetime
 import pandas as pd
-from flask import Flask, jsonify, render_template, request, Response
+from flask import Flask, jsonify, render_template, request, Response, send_file
 from openpyxl import Workbook
 
 app = Flask(__name__)
@@ -780,8 +780,8 @@ def auto_detect_category(name):
         return 'GPU'
 
     mobo_keywords = [
-        'b350', 'b450', 'b550', 'b650', 'x370', 'x470', 'x570', 'x670',
-        'a320', 'a520', 'a620', 'h610', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z390',
+        'b350', 'b450', 'b550', 'b650', 'b850', 'b860', 'x370', 'x470', 'x570', 'x670', 'x870',
+        'a320', 'a520', 'a620', 'h610', 'h810', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z890', 'z390',
         'motherboard', 'mobo'
     ]
     if any(k in n for k in mobo_keywords):
@@ -793,7 +793,7 @@ def auto_detect_category(name):
     if re.search(r'\b(ssd|hdd|nvme|m\.2|sata|hard drive)\b', n):
         return 'Storage'
 
-    if re.search(r'\b(ryzen|intel|amd|threadripper|xeon|cpu)\b', n) or re.search(r'\bi[3579][ -]?\d{4,5}', n):
+    if re.search(r'\b(ryzen|intel|amd|threadripper|xeon|cpu)\b', n) or re.search(r'\bi[3579][ -]?\d{4,5}', n) or re.search(r'\bcore\s+ultra\b', n):
         return 'CPU'
 
     if re.search(r'\b(psu|power supply)\b', n):
@@ -1012,8 +1012,8 @@ def mobo_spec_key(name):
     """
     n = (name or '').lower()
     chipsets = [
-        'b350', 'b450', 'b550', 'b650', 'x370', 'x470', 'x570', 'x670',
-        'a320', 'a520', 'a620', 'h610', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z390'
+        'b350', 'b450', 'b550', 'b650', 'b850', 'b860', 'x370', 'x470', 'x570', 'x670', 'x870',
+        'a320', 'a520', 'a620', 'h610', 'h810', 'b660', 'b760', 'z490', 'z590', 'z690', 'z790', 'z890', 'z390'
     ]
     for chip in chipsets:
         if chip in n:
@@ -1516,15 +1516,6 @@ def bulk_delete_items():
     conn.close()
     
     return jsonify({'deleted': deleted})
-
-    conn = get_db()
-    rows = conn.execute('SELECT DISTINCT category FROM items WHERE category != ?', ('Other',)).fetchall()
-    conn.close()
-    
-    categories = [row[0] for row in rows if row[0]]
-    categories.sort()
-    
-    return jsonify({'categories': categories})
 
 @app.route('/api/undo_delete', methods=['POST'])
 def undo_delete():
