@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.history
+venv
+env
+path
+*.db
+*.db-wal
+*.db-shm
+__pycache__
+*.bak*

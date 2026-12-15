@@ -1,20 +1,17 @@
-FROM python:3.11-slim
-
+FROM node:24-alpine AS deps
 WORKDIR /app
-
-# Copy requirements and install dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy application files
+COPY package.json package-lock.json* ./
+RUN npm install --no-audit --no-fund
+FROM node:24-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Ensure static and templates directories exist (explicit copy for clarity)
-COPY static/ ./static/ 2>/dev/null || true
-COPY templates/ ./templates/ 2>/dev/null || true
-
-# Expose port 5000 for Flask
+RUN npm run build
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=5000 HOSTNAME=0.0.0.0 DB_PATH=/data/ledger.db
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 EXPOSE 5000
-
-# Start Flask
-CMD ["python", "app.py"]
+CMD ["node","server.js"]

@@ -7,15 +7,18 @@ import time
 from collections import defaultdict
 from datetime import date, datetime
 import pandas as pd
-from flask import Flask, jsonify, render_template, request, Response
+from flask import Flask, jsonify, render_template, request, Response, send_file
 from openpyxl import Workbook
 
 app = Flask(__name__)
 DB_PATH = os.path.join(os.path.dirname(__file__), 'ledger.db')
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA busy_timeout=30000")
     return conn
 
 def init_db():
@@ -81,6 +84,8 @@ def init_db():
         conn.execute("ALTER TABLE items ADD COLUMN notes TEXT")
     except sqlite3.OperationalError:
         pass
+    for q in ["CREATE INDEX IF NOT EXISTS idx_items_sale_date ON items(sale_date)","CREATE INDEX IF NOT EXISTS idx_items_category ON items(category)","CREATE INDEX IF NOT EXISTS idx_cash_item ON cash_ledger(item_id)","CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(purchase_date)"]:
+        conn.execute(q)
     conn.commit()
     conn.close()
     
@@ -1266,6 +1271,10 @@ def get_insights():
     return jsonify(insights)
 
 
+@app.route('/health')
+def health():
+    conn=get_db(); conn.execute("SELECT 1"); conn.close(); return jsonify({"ok": True})
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -1585,4 +1594,4 @@ def set_price_alert(item_id):
 
 if __name__ == '__main__':
     init_db()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=False)

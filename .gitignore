@@ -1,54 +1,15 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual Environment
-venv/
-ENV/
-env/
-.venv
-
-# Database
+node_modules/
+.next/
+out/
 *.db
-*.sqlite
-*.sqlite3
-ledger.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Environment variables
-.env
-.env.local
-.env.*.local
+*.db-wal
+*.db-shm
+.history/
+venv/
+env/
+path/
+__pycache__/
+*.bak*
+ledger_backup_*.db
+ledger_export_*.db
+.env*
