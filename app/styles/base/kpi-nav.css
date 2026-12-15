@@ -1,0 +1,147 @@
+/* KPI cards, view switcher and tabs (was style.css). */
+/* ============================================
+   KPI CARDS - Compact design
+   ============================================ */
+.kpi-section-title{
+  font-family:var(--disp);
+  font-size:0.75rem;
+  color:var(--text-faint);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin:0 0 var(--spacing-sm) 0;
+}
+
+.kpi-card{
+  background:var(--bg-panel);
+  padding:10px 8px;
+  border-radius:var(--radius);
+  box-sizing:border-box;
+  border:1px solid var(--border);
+  position:relative;
+}
+
+.kpi-card:hover{
+  border-color:var(--border-soft);
+}
+
+.kpi-card::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:3px;
+  background:var(--kpi-accent);
+}
+
+.kpi-card span{
+  font-size:0.62rem;
+  color:var(--text-dim);
+  display:block;
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+  margin-bottom:4px;
+}
+
+.kpi-card h2{
+  margin:0;
+  font-size:0.95rem;
+  color:var(--text);
+  font-family:var(--mono);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.kpi-card .sub-text{
+  font-size:0.65rem;
+  color:var(--text-faint);
+  margin-top:var(--spacing-xs);
+}
+
+.kpi-row-6{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:var(--spacing-sm);
+  width:100%;
+  box-sizing:border-box;
+  margin-bottom:var(--spacing-md);
+}
+
+.kpi-row-6 .kpi-card:nth-child(1)::before{--kpi-accent:var(--teal);}
+.kpi-row-6 .kpi-card:nth-child(2)::before{--kpi-accent:var(--green);}
+.kpi-row-6 .kpi-card:nth-child(3)::before{--kpi-accent:var(--violet);}
+.kpi-row-6 .kpi-card:nth-child(4)::before{--kpi-accent:var(--blue);}
+.kpi-row-6 .kpi-card:nth-child(5)::before{--kpi-accent:var(--amber);}
+.kpi-row-6 .kpi-card:nth-child(6)::before{--kpi-accent:var(--orange);}
+
+/* ============================================
+   TITLES & HEADINGS
+   ============================================ */
+h3.kpi-section-title{
+  margin-top:var(--spacing-lg);
+}
+
+/* ============================================
+   TABS & NAVIGATION
+   ============================================ */
+.view-switch{
+  display:flex;
+  gap:var(--spacing-xs);
+  margin-bottom:var(--spacing-lg);
+}
+
+.view-switch button{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  padding:var(--spacing-sm) var(--spacing-md);
+  font-family:var(--disp);
+  font-size:0.85rem;
+  font-weight:600;
+  border-radius:var(--radius);
+  cursor:pointer;
+  transition:var(--transition-fast);
+}
+
+.view-switch button:hover{
+  color:var(--text);
+  border-color:var(--border-soft);
+}
+
+.view-switch button.active{
+  background:var(--teal);
+  color:#fff;
+  border-color:var(--teal);
+}
+
+.tabs-group{
+  display:flex;
+  gap:var(--spacing-xs);
+}
+
+.tab{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  padding:var(--spacing-xs) var(--spacing-md);
+  font-family:var(--body);
+  font-size:0.85rem;
+  font-weight:500;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:var(--transition-fast);
+}
+
+.tab:hover{
+  color:var(--text);
+  background:var(--bg-panel-alt);
+  border-color:var(--border-soft);
+}
+
+.tab.active{
+  background:var(--teal);
+  color:#fff;
+  border-color:var(--teal);
+}
+

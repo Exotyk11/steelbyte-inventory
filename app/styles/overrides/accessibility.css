@@ -1,0 +1,37 @@
+/* Ageing banner, focus/disabled states and reduced motion (was inline <style>). */
+  .ageing-banner {
+    background:#2a1f14; border:1px solid #e67e22; border-radius:8px;
+    padding:12px 16px; margin-bottom:16px;
+  }
+  .ageing-banner h4 {
+    margin:0 0 8px 0; color:#e67e22; font-family:'Space Grotesk',sans-serif; font-size:0.85rem;
+  }
+  .ageing-list { display:flex; flex-wrap:wrap; gap:8px; }
+  .ageing-chip {
+    background:#1e1e1e; border:1px solid #3a2a1a; border-radius:6px;
+    padding:5px 10px; font-size:0.75rem; color:#e0e0e0;
+  }
+  .ageing-chip strong { color:#e67e22; }
+  
+
+  /* Consistent keyboard focus and disabled-state feedback. */
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid #3498db;
+    outline-offset: 2px;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .tab, .btn-save, .view-switch button {
+    min-height: 36px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+

@@ -1,0 +1,145 @@
+/* Page layout, KPI, view switch, forms and search overrides (was inline <style>). */
+  body {
+    background-color: #12151a;
+    color: #e0e0e0;
+    font-family: 'IBM Plex Sans', sans-serif;
+    margin: 0;
+    padding: 24px 16px;
+  }
+
+  /* Centered main container layout */
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .brand-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: #3498db;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 0 0 4px 0;
+  }
+
+  .brand-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.2rem;
+    margin: 0;
+    color: #fff;
+  }
+
+  .brand-title span {
+    color: #3498db;
+  }
+
+  .brand-logo {
+    height: 48px;
+    width: auto;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+
+  .brand-logo:hover {
+    transform: scale(1.05);
+  }
+
+  /* Standardized KPI Grid System - Keeps all card rows identical in width */
+  .kpi-row-6 {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 16px;
+  }
+
+  .kpi-section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    color: #8b95a1;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 0 0 8px 0;
+  }
+
+  .kpi-card {
+    background: #1e1e1e;
+    padding: 10px 12px;
+    border-radius: 6px;
+    box-sizing: border-box;
+    border: 1px solid #2a2a2a;
+  }
+
+  .kpi-card:hover {
+    border-color: #3a3a3a;
+  }
+
+  .kpi-card span {
+    font-size: 0.68rem;
+    color: #aaa;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .kpi-card h2 {
+    margin: 4px 0 0 0;
+    font-size: 1.1rem;
+    color: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi-card .sub-text {
+    font-size: 0.65rem;
+    color: #666;
+    margin-top: 3px;
+  }
+  
+  .view-switch { display:flex; gap:8px; margin-bottom:16px; }
+  .view-switch button {
+    background:#1e1e1e; border:1px solid #2a2a2a; color:#aaa;
+    padding:8px 16px; font-family:'Space Grotesk',sans-serif; font-size:0.85rem;
+    font-weight:600; border-radius:6px; cursor:pointer; transition:all .2s ease;
+  }
+  .view-switch button:hover { color:#fff; }
+  .view-switch button.active { background:#3498db; color:#fff; border-color:#3498db; }
+
+  .expense-form {
+    background:#1e1e1e; border:1px solid #2a2a2a; border-radius:8px; padding:16px;
+    margin-bottom:20px; display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;
+  }
+  .expense-form label {
+    display:flex; flex-direction:column; font-size:0.7rem; color:#8b95a1;
+    text-transform:uppercase; letter-spacing:.03em; gap:4px;
+  }
+  .expense-form input, .expense-form select {
+    background:#12151a; color:#fff; border:1px solid #333; border-radius:4px;
+    padding:7px 8px; font-size:0.85rem; font-family:inherit; outline:none;
+  }
+  .expense-form input:focus, .expense-form select:focus { border-color:#3498db; }
+
+  #expensesTable { width:100%; border-collapse:collapse; }
+  #expensesTable th {
+    background:#16191f; color:#8b95a1; font-family:'IBM Plex Mono',monospace;
+    font-size:0.65rem; text-transform:uppercase; padding:8px; border-bottom:1px solid #2a2a2a; text-align:left;
+  }
+  #expensesTable td { padding:8px; border-bottom:1px solid #2a2a2a; font-size:0.8rem; color:#fff; }
+  .expense-tag { padding:2px 8px; border-radius:10px; font-size:0.68rem; font-weight:600; text-transform:uppercase; }
+  .expense-tag.business { background:rgba(52,152,219,0.15); color:#3498db; }
+  .expense-tag.personal { background:rgba(230,126,34,0.15); color:#e67e22; }
+  .expense-delete-btn { background:none; border:none; color:#e74c3c; cursor:pointer; font-size:1rem; }
+
+  /* Advanced Search & Filter Bar */

@@ -1,0 +1,130 @@
+/* Loader, summary cards, responsive/print and utilities (was style.css). */
+/* ============================================
+   LOADER
+   ============================================ */
+.loader{
+  border:3px solid var(--bg-panel-alt);
+  border-top:3px solid var(--teal);
+  border-radius:50%;
+  width:24px;
+  height:24px;
+  animation:spin 1s linear infinite;
+  display:inline-block;
+  vertical-align:middle;
+  margin-left:var(--spacing-xs);
+}
+
+@keyframes spin{
+  0%{transform:rotate(0deg);}
+  100%{transform:rotate(360deg);}
+}
+
+@keyframes modalFadeIn{
+  from{opacity:0;transform:scale(0.9);}
+  to{opacity:1;transform:scale(1);}
+}
+
+/* ============================================
+   SUMMARY CARDS
+   ============================================ */
+.summary-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:var(--spacing-md);
+  margin-bottom:var(--spacing-lg);
+}
+
+.summary-card{
+  background:var(--bg-panel);
+  padding:10px 6px;
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  text-align:center;
+}
+
+.summary-card h4{
+  margin:0 0 4px 0;
+  font-size:0.72rem;
+  color:var(--text-faint);
+  text-transform:uppercase;
+  font-family:var(--mono);
+}
+
+.summary-card .value{
+  font-size:1.1rem;
+  font-weight:700;
+  font-family:var(--disp);
+  color:var(--text);
+}
+
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+@media (max-width:1200px){
+  .kpi-row-6{grid-template-columns:repeat(3,1fr);}
+}
+
+@media (max-width:900px){
+  .kpi-row-6{grid-template-columns:repeat(2,1fr);}
+  .charts-grid{grid-template-columns:1fr;}
+  .result-card{grid-column:span 3;}
+}
+
+@media (max-width:768px){
+  .wrap{padding:var(--spacing-md) var(--spacing-xs);}
+  .head{flex-direction:column;align-items:flex-start;gap:var(--spacing-md);}
+  .brand-title{font-size:1.8rem;}
+  .ticker{grid-template-columns:repeat(2,1fr);}
+  .toolbar{flex-direction:column;align-items:stretch;gap:var(--spacing-md);}
+  .tabs{justify-content:center;}
+  .search{width:100%;min-width:0;}
+  table.grid{min-width:100%;font-size:0.8rem;}
+  table.grid thead th{padding:var(--spacing-xs);font-size:0.75rem;}
+  table.grid tbody td{padding:var(--spacing-xs);}
+  .cell-input{font-size:0.85rem;padding:var(--spacing-xs);min-width:60px;}
+  .cell-input[type="number"]{min-width:60px;}
+  .cell-input[type="date"]{min-width:90px;}
+  .view-switch{flex-wrap:wrap;justify-content:center;}
+  .expense-form{flex-direction:column;align-items:stretch;}
+  .expense-form label{width:100%;min-width:0;}
+  .expense-form input,.expense-form select{width:100%;}
+  .expense-form button{width:100%;}
+  .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .summary-card h4{font-size:0.68rem;}
+  .summary-card .value{font-size:0.95rem;}
+}
+
+@media (max-width:600px){
+  .kpi-row-6{grid-template-columns:repeat(2,1fr);}
+  .kpi-card h2{font-size:0.85rem;}
+  .brand-title{font-size:1.5rem;}
+  .backup-actions{grid-template-columns:repeat(1,1fr);}
+  .chart-box{height:250px;}
+}
+
+@media (hover:none){
+  .tab,.icon-btn,.action-btn{min-height:44px;min-width:44px;}
+}
+
+@media print{
+  .no-print{display:none !important;}
+  .grid-wrap{border:1px solid #000;overflow:visible;}
+  table.grid thead th{background:#eee;}
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+.pos{color:var(--teal);}
+.neg{color:var(--rose);}
+.dim{color:var(--text-faint);}
+.text-center{text-align:center;}
+.text-right{text-align:right;}
+.mt-1{margin-top:var(--spacing-xs);}
+.mt-2{margin-top:var(--spacing-sm);}
+.mt-3{margin-top:var(--spacing-md);}
+.mt-4{margin-top:var(--spacing-lg);}
+.mb-1{margin-bottom:var(--spacing-xs);}
+.mb-2{margin-bottom:var(--spacing-sm);}
+.mb-3{margin-bottom:var(--spacing-md);}
+.mb-4{margin-bottom:var(--spacing-lg);}

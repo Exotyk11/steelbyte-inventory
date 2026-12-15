@@ -1,0 +1,148 @@
+/* Expenses/insights tables and toasts (was style.css). */
+/* ============================================
+   EXPENSE TABLES
+   ============================================ */
+#expensesTable{
+  width:100%;
+  border-collapse:collapse;
+}
+
+#expensesTable th{
+  background:var(--bg-panel-alt);
+  color:var(--text-faint);
+  font-family:var(--mono);
+  font-size:0.7rem;
+  text-transform:uppercase;
+  padding:var(--spacing-sm) var(--spacing-xs);
+  border-bottom:1px solid var(--border);
+  text-align:left;
+}
+
+#expensesTable td{
+  padding:var(--spacing-xs) var(--spacing-xs);
+  border-bottom:1px solid var(--border-soft);
+  font-size:0.85rem;
+  color:var(--text);
+}
+
+#expensesTable tr:last-child td{
+  border-bottom:none;
+}
+
+#expensesTable .action-cells {
+  min-width: 80px;
+  text-align: center;
+}
+
+.expense-tag{
+  padding:2px 8px;
+  border-radius:12px;
+  font-size:0.68rem;
+  font-weight:600;
+  text-transform:uppercase;
+}
+
+.expense-tag.business{
+  background:var(--blue-dim);
+  color:var(--blue);
+}
+
+.expense-tag.personal{
+  background:var(--orange-dim);
+  color:var(--orange);
+}
+
+.expense-delete-btn{
+  background:none;
+  border:none;
+  color:var(--rose);
+  cursor:pointer;
+  font-size:1rem;
+  transition:var(--transition-fast);
+}
+
+.expense-delete-btn:hover{
+  color:var(--rose);
+  background:var(--rose-dim);
+  border-radius:var(--radius-sm);
+}
+
+.expense-edit-btn{
+  background:none;
+  border:none;
+  color:var(--blue);
+  cursor:pointer;
+  font-size:1rem;
+  margin-right:var(--spacing-xs);
+  transition:var(--transition-fast);
+}
+
+.expense-edit-btn:hover{
+  color:var(--blue);
+  background:var(--blue-dim);
+  border-radius:var(--radius-sm);
+}
+
+/* ============================================
+   INSIGHTS TABLE
+   ============================================ */
+#insightsTable{
+  width:100%;
+  border-collapse:collapse;
+}
+
+#insightsTable th{
+  background:var(--bg-panel-alt);
+  color:var(--text-faint);
+  font-family:var(--mono);
+  font-size:0.7rem;
+  text-transform:uppercase;
+  padding:var(--spacing-sm) var(--spacing-xs);
+  border-bottom:1px solid var(--border);
+  text-align:left;
+}
+
+#insightsTable td{
+  padding:var(--spacing-xs) var(--spacing-xs);
+  border-bottom:1px solid var(--border-soft);
+  font-size:0.85rem;
+  color:var(--text);
+}
+
+#insightsTable tr:last-child td{
+  border-bottom:none;
+}
+
+/* ============================================
+   TOAST NOTIFICATIONS
+   ============================================ */
+.toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%) translateY(100px);
+  background:var(--bg-panel);
+  color:#fff;
+  padding:var(--spacing-sm) var(--spacing-lg);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-lg);
+  z-index:10000;
+  transition:transform 0.3s ease;
+  opacity:0;
+  pointer-events:none;
+  min-width:280px;
+  max-width:90%;
+  text-align:center;
+  border-left:4px solid var(--teal);
+  backdrop-filter:blur(10px);
+}
+
+.toast.success{ border-left-color:var(--teal); }
+.toast.error{ border-left-color:var(--rose); }
+.toast.warning{ border-left-color:var(--amber); }
+
+.toast.show{
+  transform:translateX(-50%) translateY(0);
+  opacity:1;
+}
+

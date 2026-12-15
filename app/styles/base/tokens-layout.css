@@ -1,0 +1,117 @@
+/* Design tokens, layout and brand header (was style.css). */
+:root{
+  /* ============================================
+     SPACING SYSTEM - Consistent scale
+     ============================================ */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  
+  /* ============================================
+     COLOR PALETTE
+     ============================================ */
+  --bg: #0f1115;
+  --bg-panel: #16191f;
+  --bg-panel-alt: #1b1e25;
+  --border: #232830;
+  --border-soft: #1e222b;
+  --text: #e8eaed;
+  --text-dim: #959da5;
+  --text-faint: #6c757d;
+  
+  /* Accent colors */
+  --teal: #17c9a8;
+  --teal-dim: rgba(23, 201, 168, 0.15);
+  --amber: #e8a33d;
+  --amber-dim: rgba(232, 163, 61, 0.15);
+  --rose: #e2574c;
+  --rose-dim: rgba(226, 87, 76, 0.15);
+  --blue: #3498db;
+  --blue-dim: rgba(52, 152, 219, 0.15);
+  --violet: #9d7bf0;
+  --violet-dim: rgba(157, 123, 240, 0.15);
+  --green: #2ecc71;
+  --green-dim: rgba(46, 204, 113, 0.15);
+  --orange: #e67e22;
+  --orange-dim: rgba(230, 126, 34, 0.15);
+  --purple: #9b59b6;
+  --purple-dim: rgba(155, 89, 182, 0.15);
+  
+  /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  --disp: 'Space Grotesk', sans-serif;
+  --body: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  
+  /* ============================================
+     SHADOWS & DEPTH
+     ============================================ */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.4);
+  --shadow-xl: 0 20px 25px rgba(0,0,0,0.5);
+  
+  /* ============================================
+     TRANSITIONS
+     ============================================ */
+  --transition-fast: 0.2s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s ease;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;scroll-behavior:smooth;}
+body{
+  background: linear-gradient(135deg, var(--bg) 0%, #13161b 100%);
+  color: var(--text);
+  font-family: var(--body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  line-height:1.6;
+}
+.wrap{
+  max-width:1400px;
+  margin:0 auto;
+  padding: var(--spacing-lg) var(--spacing-sm) var(--spacing-2xl);
+  width:100%;
+}
+
+.head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:var(--spacing-md);
+  flex-wrap:wrap;
+  margin-bottom:var(--spacing-lg);
+  background:var(--bg-panel);
+  padding:var(--spacing-lg);
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+}
+
+.brand-eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  color:var(--text-faint);
+  text-transform:uppercase;
+  margin:0 0 4px;
+}
+
+.brand-title{
+  font-family:var(--disp);
+  font-size:30px;
+  font-weight:700;
+  margin:0;
+  letter-spacing:-0.01em;
+}
+
+.brand-title span{color:var(--teal);}
+
